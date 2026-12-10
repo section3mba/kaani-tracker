@@ -82,7 +82,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 <header class="top">
   <h1>Cyclone Kaani tracker</h1>
-  <small id="clock">Loading…</small>
+  <div style="text-align:right"><small id="clock">Loading…</small><br><small id="visits" style="color:var(--you)"></small></div>
 </header>
 <div id="alertbar" class="abar"></div>
 
@@ -247,7 +247,8 @@ tr.closest td{font-weight:700;color:var(--warn)}
     IMD cyclone bulletins: <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">mausam.imd.gov.in</a><br>
     NDMA disaster hotline: <b>115</b> · Police: <b>119</b></div>
 </footer>
-<p style="text-align:center;margin:28px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:14px">Prepared by <b style="color:var(--ink)">Prabhu Kumar</b></p>
+<p id="visitfoot" style="text-align:center;margin:20px 0 0;color:var(--mute);font-size:13px"></p>
+<p style="text-align:center;margin:12px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:14px">Prepared by <b style="color:var(--ink)">Prabhu Kumar</b></p>
 
 </div>
 
@@ -521,6 +522,25 @@ $('cgo').addEventListener('click', ()=>{
   if (isNaN(a)||isNaN(b)||Math.abs(a)>90||Math.abs(b)>180){ $('locmsg').textContent='Enter a valid latitude and longitude.'; return; }
   setMe(a,b,'Using custom point '+a+', '+b);
 });
+
+/* ---------- visitor counter (abacus.jasoncameron.dev) ---------- */
+(async()=>{
+  const NS='section3mba-kaani-tracker', A='https://abacus.jasoncameron.dev/';
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Indian/Maldives'}).format(new Date());
+  const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+  const call=async(op,key)=>{try{const r=await fetch(A+op+'/'+NS+'/'+key);if(!r.ok)return null;const j=await r.json();return typeof j.value==='number'?j.value:null}catch(e){return null}};
+  const seen=ls('kaani-seen'), seenDay=ls('kaani-day');
+  const [views,uniq,today]=await Promise.all([
+    call('hit','views'),
+    seen?call('get','visitors'):call('hit','visitors'),
+    seenDay===day?call('get','day-'+day):call('hit','day-'+day)
+  ]);
+  if(!seen) ls('kaani-seen','1'); ls('kaani-day',day);
+  const f=n=>n==null?'–':n.toLocaleString();
+  if(uniq==null&&views==null) return;
+  $('visits').textContent=f(uniq)+' visitors · '+f(today)+' today';
+  $('visitfoot').textContent='Visitors: '+f(uniq)+' · today: '+f(today)+' · total page views: '+f(views);
+})();
 
 /* ---------- start ---------- */
 $('srcline').textContent = 'Forecast: ' + SOURCE + ' · issued ' + fmtT(Date.parse(ISSUED)) + '. Highlighted row = next forecast point; yellow = nearest to your closest approach.';
