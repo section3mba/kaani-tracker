@@ -173,6 +173,48 @@ tr.closest td{font-weight:700;color:var(--warn)}
 .tides span.next{background:#14466b;color:#fff;font-weight:600}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 </style>
+<section class="mms" style="margin-top:22px">
+  <h2 style="font-size:22px;margin:0 0 4px;font-weight:700">Met Service forecast – Malé area</h2>
+  <div class="sub">Maldives Meteorological Service (meteorology.gov.mv) · snapshot taken Thu 10 Dec, 19:15 · <a href="https://v2.meteorology.gov.mv/" target="_blank" rel="noopener">see the latest</a></div>
+  <div class="wxgrid">
+    <div class="card">
+      <b>General forecast (Hulhulé)</b>
+      <div style="font-size:14px;margin-top:8px;line-height:1.6">
+        <div><span style="color:var(--mute)">Weather:</span> Scattered rain with isolated heavy showers and thunderstorms expected.</div>
+        <div><span style="color:var(--mute)">Wind:</span> Northwest / northerly 13–23 mph; may increase to 40–50 mph during showers.</div>
+        <div><span style="color:var(--mute)">Sea:</span> Rough, 5–7 feet.</div>
+        <div><span style="color:var(--mute)">Advisory:</span> Swell wave surges are expected. All are advised to be cautious.</div>
+      </div>
+      <div class="scroll" style="margin-top:10px"><table>
+        <thead><tr><th>K. Malé</th><th class="r">8 PM</th><th class="r">11 PM</th><th class="r">2 AM</th><th class="r">5 AM</th><th class="r">8 AM</th><th class="r">11 AM</th><th class="r">2 PM</th></tr></thead>
+        <tbody>
+          <tr><td>Rain (mm / 3 h)</td><td class="r">8.6</td><td class="r">0</td><td class="r">23.3</td><td class="r"><b>55.9</b></td><td class="r">0.2</td><td class="r">0</td><td class="r">0</td></tr>
+          <tr><td>Wind (mph)</td><td class="r">11</td><td class="r">11</td><td class="r">8</td><td class="r">15</td><td class="r">16</td><td class="r">16</td><td class="r">14</td></tr>
+          <tr><td>Temp (°C)</td><td class="r">27</td><td class="r">27</td><td class="r">27</td><td class="r">27</td><td class="r">29</td><td class="r">30</td><td class="r">30</td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="card">
+      <b>Official tide prediction – Malé (Hulhulé)</b>
+      <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">
+        <div class="stat"><em>Next high tide</em><b>02:15</b><em>Fri · 0.40 m</em></div>
+        <div class="stat"><em>Next low tide</em><b>19:22</b><em>Thu · −0.49 m</em></div>
+        <div class="stat"><em>Sea (next 24 h)</em><b>Rough</b><em>5–7 feet</em></div>
+      </div>
+      <b style="display:block;margin-top:14px">5-day outlook (Malé)</b>
+      <div class="scroll"><table>
+        <thead><tr><th>Day</th><th class="r">Rain</th><th class="r">Low / high</th><th class="r">Wind</th></tr></thead>
+        <tbody>
+          <tr><td>Thu 10 Dec</td><td class="r">21.4 mm</td><td class="r">26.5° / 28.4°</td><td class="r">11 mph</td></tr>
+          <tr class="now"><td><b>Fri 11 Dec</b></td><td class="r"><b>86.5 mm</b></td><td class="r">25.5° / 29.8°</td><td class="r">14 mph</td></tr>
+          <tr><td>Sat 12 Dec</td><td class="r">9.6 mm</td><td class="r">27.5° / 31.0°</td><td class="r">10 mph</td></tr>
+          <tr><td>Sun 13 Dec</td><td class="r">7.1 mm</td><td class="r">27.1° / 31.0°</td><td class="r">10 mph</td></tr>
+          <tr><td>Mon 14 Dec</td><td class="r">17.1 mm</td><td class="r">26.4° / 31.3°</td><td class="r">7 mph</td></tr>
+        </tbody></table></div>
+      <div class="note">Heaviest 24-hour rain to 08:00 Thu: M. Muli 94.8 mm, V. Rakeedhoo 48.3 mm, N. Maafaru 37.2 mm (Met Service stations).</div>
+    </div>
+  </div>
+</section>
+
 <section class="wx">
   <h2>Wind and tide at your location</h2>
   <div class="sub" id="wxsrc">Loading live forecast…</div>
@@ -265,6 +307,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div><b>Official sources</b><br>
     Maldives Met Service: <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a><br>
     Met Service official alert (CAP): <a href="https://cap.meteorology.gov.mv/rss/alerts/3504" target="_blank" rel="noopener">Orange Warning, 10 Dec 16:26</a><br>
+    Met Service current alerts: <a href="https://v2.meteorology.gov.mv/alerts" target="_blank" rel="noopener">v2.meteorology.gov.mv/alerts</a><br>
     Met Service cyclone bulletin: <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Kaani Bulletin No 2, 10 Dec 16:30</a><br>
     Met Service rain/flood warning: <a href="https://cap.meteorology.gov.mv/rss/alerts/3506" target="_blank" rel="noopener">Vaavu–Laamu, 10 Dec 16:51</a><br>
     NDMA disaster hotline: <b>115</b> · Police: <b>119</b></div>
@@ -428,8 +471,12 @@ const ALERT = {
   extra:[ /* other Met Service warnings for parts of the country, newest first */
     {sent:'2026-12-10T16:51:40+05:00', from:'2026-12-10T17:00+05:00', to:'2026-12-10T23:00+05:00', level:'Orange',
      what:'Torrential rain and thunderstorms with gusts of 50–60 mph, possible flooding',
-     area:'From Vaavu Atoll to Laamu Atoll', atolls:['Vaavu','Meemu','Faafu','Dhaalu','Thaa','Laamu'],
-     link:'https://cap.meteorology.gov.mv/rss/alerts/3506'}
+     area:'From Vaavu Atoll to Laamu Atoll', atolls:['Alif Dhaal','Vaavu','Meemu','Faafu','Dhaalu','Thaa','Laamu'],
+     link:'https://cap.meteorology.gov.mv/rss/alerts/3506'},
+    {sent:'2026-12-10T14:40+05:00', from:'2026-12-10T15:00+05:00', to:'2026-12-10T21:00+05:00', level:'Yellow',
+     what:'Torrential rain with possible flooding, thunderstorms, winds 25–30 mph gusting to 50 mph, very rough seas and possible wave surge',
+     area:'From Kaafu Atoll to Laamu Atoll', atolls:['Alif Alif','Alif Dhaal','Kaafu','Malé','Vaavu','Meemu','Faafu','Dhaalu','Thaa','Laamu'],
+     link:'https://cap.meteorology.gov.mv/rss/alerts/3503'}
   ]
 };
 const ATOLLS=[['Haa Alif',6.95,72.95],['Haa Dhaalu',6.6,73.05],['Shaviyani',6.3,73.25],['Noonu',5.9,73.35],['Raa',5.6,72.95],['Baa',5.15,73.05],['Lhaviyani',5.3,73.5],['Kaafu',4.25,73.45],['Malé',4.175,73.51],['Alif Alif',4.1,72.85],['Alif Dhaal',3.65,72.8],['Vaavu',3.5,73.45],['Meemu',3.0,73.55],['Faafu',3.15,72.9],['Dhaalu',2.85,73.0],['Thaa',2.35,73.05],['Laamu',1.95,73.4],['Gaafu Alif',0.6,73.3],['Gaafu Dhaalu',0.3,73.1],['Fuvahmulah',-0.29,73.43],['Addu',-0.63,73.15]];
@@ -453,7 +500,7 @@ function renderAlerts(){
   $('atolls').innerHTML = ATOLLS.map(a=>{const l=lvOf(a[0]);return `<div class="${LVC[l][0]}${a[0]===mine?' mine':''}"><span>${esc(a[0])}</span><span>${esc(l)}</span></div>`;}).join('');
   const ex=(ALERT.extra||[]).filter(x=>now<=Date.parse(x.to));
   $('extra').innerHTML = ex.map(x=>{const on=now>=Date.parse(x.from);return `<div class="${LVC[x.level][0]}" style="border-radius:10px;padding:10px 12px;font-size:14px"><b>${esc(x.level)} Warning – ${esc(x.area)}</b>${mine&&x.atolls.includes(mine)?' <b>(includes your atoll)</b>':''}<br>${esc(x.what)} · ${on?'in force':'from'} ${esc(tf(Date.parse(x.from)))}–${esc(tf(Date.parse(x.to)))} · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Official alert ›</a></div>`;}).join('');
-  const myEx = ex.find(x=>mine&&x.atolls.includes(mine));
+  const myEx = ex.find(x=>mine&&x.atolls.includes(mine)&&now>=Date.parse(x.from));
   if (myEx) $('alertbar').innerHTML += `<span style="flex-basis:100%;font-size:14px"><b>Also for ${esc(mine)}:</b> ${esc(myEx.what)} until ${esc(tf(Date.parse(myEx.to)))}</span>`;
   $('impact').innerHTML = IMPACT.tiers.map(t=>`<div class="${t.lv}" style="border-radius:12px;padding:12px 14px;font-size:14px;${mine&&tierOf(mine)===t?'outline:3px solid var(--you);outline-offset:2px':''}"><b style="font-size:16px">${esc(t.name)}</b><br>${t.atolls?esc(t.atolls.join(', ')):'Including Kaafu and Malé'}<br><br>Wind <b>${esc(t.wind)}</b><br>Gusts up to <b>${esc(t.gust)}</b><br>Storm surge <b>${esc(t.surge)}</b></div>`).join('');
   if (mine){ const t=tierOf(mine); $('myimpact').innerHTML = `<div class="${t.lv}" style="border-radius:10px;padding:8px 12px;font-size:14px"><b>Met Service forecast for ${esc(mine)} from Fri 00:00:</b> wind ${esc(t.wind)}, gusts ${esc(t.gust)}, storm surge ${esc(t.surge)}</div>`; } else $('myimpact').innerHTML='';
@@ -557,29 +604,30 @@ setInterval(crowd,5*60e3);
 
 /* ---------- animated rain / temperature layer (Open-Meteo model data) ---------- */
 map.createPane('wx');map.getPane('wx').style.zIndex=350;map.getPane('wx').style.pointerEvents='none';
-const WB={la0:-1.5,la1:8.5,lo0:69,lo1:78,st:0.5};
+const WB={la0:-3,la1:9.75,lo0:66,lo1:81.75,st:0.75};
 let wxMode='off', wxFrames=null, wxIdx=0, wxPlay=true, wxImg=null, wxGrid=null, wxTimer=null;
 const RAINC=[[0,[0,0,0,0]],[0.2,[120,190,255,110]],[1,[40,120,255,170]],[3,[20,200,90,190]],[6,[250,220,40,200]],[10,[255,140,20,210]],[20,[230,30,40,220]]];
-const WINDC=[[10,[0,0,0,0]],[20,[120,200,255,90]],[30,[60,170,230,140]],[40,[90,210,90,160]],[50,[250,220,40,180]],[62,[255,140,20,200]],[75,[230,30,40,210]],[90,[200,40,180,220]]];
+const WINDC=[[0,[40,30,110,175]],[16,[40,90,170,175]],[32,[30,150,160,175]],[48,[70,180,90,180]],[64,[210,200,50,185]],[80,[235,120,40,190]],[97,[185,30,60,200]]];
 const TEMPC=[[23,[40,90,230,120]],[26,[40,190,200,120]],[28,[90,210,90,120]],[29.5,[250,220,40,130]],[31,[255,140,20,140]],[33,[230,30,40,150]]];
 function cmap(v,C){if(v==null||isNaN(v))return[0,0,0,0];if(v<=C[0][0])return C[0][1];for(let i=1;i<C.length;i++){if(v<=C[i][0]){const f=(v-C[i-1][0])/(C[i][0]-C[i-1][0]);return C[i-1][1].map((x,k)=>x+f*(C[i][1][k]-x));}}return C[C.length-1][1];}
 const wxCtl=L.control({position:'topright'});
 wxCtl.onAdd=()=>{const d=L.DomUtil.create('div','wxc');d.innerHTML=`<div class="row"><button id="wxRain">Rain</button><button id="wxWind">Wind</button><button id="wxTemp">Temp</button><button id="wxCloud">Clouds</button><button id="wxOff" class="on">Off</button></div>
 <div id="wxBody" hidden><div class="row" style="align-items:center"><button id="wxPlay" aria-label="Play or pause">❚❚</button><span id="wxT">Loading…</span></div>
 <input id="wxS" type="range" min="0" max="0" value="0" step="1" aria-label="Forecast time">
+<label id="wxLinesRow" style="display:none;align-items:center;gap:8px;font-size:13px"><input type="checkbox" id="wxLines" checked style="min-height:auto;width:16px;height:16px"> Wind lines (animated)</label>
 <div class="lg" id="wxLg"></div><div class="lgl" id="wxLgl"></div><div style="font-size:11px;color:#9fb3c8" id="wxSrc">Model forecast · Open-Meteo</div></div>`;
 L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d;};
 wxCtl.addTo(map);
 function legend(){const C=wxMode==='rain'?RAINC:wxMode==='wind'?WINDC:TEMPC;$('wxLg').style.background='linear-gradient(90deg,'+C.map(c=>'rgba('+c[1].slice(0,3).join(',')+','+(Math.max(c[1][3],60)/255).toFixed(2)+')').join(',')+')';
-  $('wxLgl').innerHTML=wxMode==='rain'?'<span>0.2</span><span>3</span><span>10</span><span>20+ mm/h</span>':wxMode==='wind'?'<span>20</span><span>40</span><span>62</span><span>90+ km/h</span>':'<span>23</span><span>28</span><span>31</span><span>33 °C</span>';}
+  $('wxLgl').innerHTML=wxMode==='rain'?'<span>0.2</span><span>3</span><span>10</span><span>20+ mm/h</span>':wxMode==='wind'?'<span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60 mph</span>':'<span>23</span><span>28</span><span>31</span><span>33 °C</span>';}
 async function loadWxGrid(){
-  const lats=[],lons=[];for(let a=WB.la0;a<=WB.la1+1e-9;a+=WB.st)for(let o=WB.lo0;o<=WB.lo1+1e-9;o+=WB.st){lats.push(a.toFixed(1));lons.push(o.toFixed(1));}
+  const lats=[],lons=[];for(let a=WB.la0;a<=WB.la1+1e-9;a+=WB.st)for(let o=WB.lo0;o<=WB.lo1+1e-9;o+=WB.st){lats.push(a.toFixed(2));lons.push(o.toFixed(2));}
   const url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly=precipitation,temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh&forecast_days=3&timezone=GMT';
   try{const r=await fetch(url);const j=await r.json();const arr=Array.isArray(j)?j:[j];
     const t=arr[0].hourly.time.map(x=>Date.parse(x+'Z'));const now=Date.now();
     const idx=[];t.forEach((x,k)=>{if(x>=now-36e5&&x<=now+48*36e5&&(idx.length===0||x-t[idx[idx.length-1]]>=3*36e5-1))idx.push(k);});
     wxGrid={t,idx,P:arr.map(p=>p.hourly.precipitation),T:arr.map(p=>p.hourly.temperature_2m),WS:arr.map(p=>p.hourly.wind_speed_10m),WD:arr.map(p=>p.hourly.wind_direction_10m),nLa:Math.round((WB.la1-WB.la0)/WB.st)+1,nLo:Math.round((WB.lo1-WB.lo0)/WB.st)+1};
-    $('wxS').max=idx.length-1;buildFrames();
+    $('wxS').max=idx.length-1;buildFrames();linesSync();
   }catch(e){$('wxT').textContent='Weather layer unavailable';}
 }
 function buildFrames(){
@@ -592,22 +640,44 @@ function buildFrames(){
         const val=(a==null||b==null||c==null||d==null)?null:(a*(1-dx)+b*dx)*(1-dy)+(c*(1-dx)+d*dx)*dy;
         const col=cmap(val,C),o=(y*W+x)*4;im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=col[3];}}
     cx.putImageData(im,0,0);
-    if(wxMode==='wind'){cx.strokeStyle='rgba(255,255,255,.85)';cx.fillStyle='rgba(255,255,255,.85)';cx.lineWidth=1.6;
-      for(let i=0;i<g.nLa;i+=2)for(let j=0;j<g.nLo;j+=2){const n=i*g.nLo+j,d=g.WD[n]?g.WD[n][k]:null,v=g.WS[n]?g.WS[n][k]:null;if(d==null||v==null)continue;
-        const a=(d+180)*Math.PI/180,L2=Math.min(16,5+v/6),x=j*S,y=H-1-i*S,ex=x+Math.sin(a)*L2,ey=y-Math.cos(a)*L2;
-        cx.beginPath();cx.moveTo(x-Math.sin(a)*L2*0.4,y+Math.cos(a)*L2*0.4);cx.lineTo(ex,ey);cx.stroke();
-        cx.beginPath();cx.moveTo(ex,ey);cx.lineTo(ex-Math.sin(a-0.5)*5,ey+Math.cos(a-0.5)*5);cx.lineTo(ex-Math.sin(a+0.5)*5,ey+Math.cos(a+0.5)*5);cx.closePath();cx.fill();}}
     return cv.toDataURL();});
   legend();showFrame();
 }
 function showFrame(){
   if(!wxFrames||wxMode==='off'||wxMode==='cloud')return;const b=[[WB.la0-WB.st/2,WB.lo0-WB.st/2],[WB.la1+WB.st/2,WB.lo1+WB.st/2]];
-  if(!wxImg)wxImg=L.imageOverlay(wxFrames[wxIdx],b,{pane:'wx',opacity:1,interactive:false}).addTo(map);else wxImg.setUrl(wxFrames[wxIdx]);
+  if(!wxImg)wxImg=L.imageOverlay(wxFrames[wxIdx],b,{pane:'wx',opacity:1,interactive:false,className:'wximg'}).addTo(map);else wxImg.setUrl(wxFrames[wxIdx]);
   $('wxS').value=wxIdx;$('wxT').textContent=({rain:'Rain',wind:'Wind',temp:'Temp'}[wxMode])+' · '+hh(wxGrid.t[wxGrid.idx[wxIdx]]);
 }
-function tick(){if(!wxPlay)return;if(wxMode==='cloud'){if(!(cReady&&cLayers.length>2))return;cTick=(cTick||0)+1;const hold=cIdx===cLayers.length-1?5:2;if(cTick<hold)return;cTick=0;cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
+function tick(){if(!wxPlay)return;if(wxMode==='cloud'){if(!(cReady&&cLayers.length>2))return;cTick=(cTick||0)+1;const hold=cIdx===cLayers.length-1?5:2;if(cTick<hold)return;cTick=0;cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){if(wxMode==='wind'){wTick=(wTick||0)+1;if(wTick<4)return;wTick=0;}wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
+let wTick=0;
 const reduceMo=matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduceMo)wxPlay=false;
 wxTimer=setInterval(tick,900);
+/* animated wind lines (particles) */
+const pcv=document.createElement('canvas');pcv.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:450';map.getContainer().appendChild(pcv);
+const pctx=pcv.getContext('2d');let parts=[],pRun=false;
+function pSize(){const c=map.getContainer();pcv.width=c.clientWidth;pcv.height=c.clientHeight;pctx.clearRect(0,0,pcv.width,pcv.height);}
+function uvAt(lat,lon){const g=wxGrid;if(!g)return null;const fy=(lat-WB.la0)/WB.st,fx=(lon-WB.lo0)/WB.st;if(fy<0||fx<0||fy>g.nLa-1||fx>g.nLo-1)return null;
+  const i0=Math.floor(fy),j0=Math.floor(fx),i1=Math.min(i0+1,g.nLa-1),j1=Math.min(j0+1,g.nLo-1),dy=fy-i0,dx=fx-j0,k=g.idx[wxIdx];
+  const uv=(i,j)=>{const n=i*g.nLo+j,sp=g.WS[n]?.[k],d=g.WD[n]?.[k];if(sp==null||d==null)return null;const a=d*Math.PI/180;return[-sp*Math.sin(a),-sp*Math.cos(a)];};
+  const a=uv(i0,j0),b=uv(i0,j1),c=uv(i1,j0),d=uv(i1,j1);if(!a||!b||!c||!d)return null;
+  return[0,1].map(m=>(a[m]*(1-dx)+b[m]*dx)*(1-dy)+(c[m]*(1-dx)+d[m]*dx)*dy);}
+function spawn(p){const b=map.getBounds();const la0=Math.max(b.getSouth(),WB.la0),la1=Math.min(b.getNorth(),WB.la1),lo0=Math.max(b.getWest(),WB.lo0),lo1=Math.min(b.getEast(),WB.lo1);
+  p.lat=la0+Math.random()*(la1-la0);p.lon=lo0+Math.random()*(lo1-lo0);p.age=Math.floor(Math.random()*80);return p;}
+function pStart(){if(pRun)return;pRun=true;pSize();parts=Array.from({length:Math.min(2200,Math.round(pcv.width*pcv.height/450))},()=>spawn({}));requestAnimationFrame(pStep);}
+function pStop(){pRun=false;pctx.clearRect(0,0,pcv.width,pcv.height);}
+function pStep(){if(!pRun)return;
+  pctx.globalCompositeOperation='destination-in';pctx.fillStyle='rgba(0,0,0,0.9)';pctx.fillRect(0,0,pcv.width,pcv.height);pctx.globalCompositeOperation='source-over';
+  pctx.strokeStyle='rgba(255,255,255,0.75)';pctx.lineWidth=1.1;pctx.beginPath();
+  const f=0.00055*Math.pow(2,6-map.getZoom());
+  for(const p of parts){const w=uvAt(p.lat,p.lon);if(!w||p.age++>90){spawn(p);continue;}
+    const a=map.latLngToContainerPoint([p.lat,p.lon]);p.lon+=w[0]*f/Math.cos(p.lat*Math.PI/180);p.lat+=w[1]*f;const b=map.latLngToContainerPoint([p.lat,p.lon]);
+    pctx.moveTo(a.x,a.y);pctx.lineTo(b.x,b.y);}
+  pctx.stroke();requestAnimationFrame(pStep);}
+map.on('movestart zoomstart',()=>{if(pRun)pctx.clearRect(0,0,pcv.width,pcv.height);});
+map.on('moveend zoomend resize',()=>{if(pRun){pSize();parts.forEach(spawn);}});
+function linesSync(){const on=wxMode==='wind'&&$('wxLines').checked&&wxGrid&&!matchMedia('(prefers-reduced-motion: reduce)').matches;on?pStart():pStop();$('wxLinesRow').style.display=wxMode==='wind'?'flex':'none';}
+$('wxLines').onchange=linesSync;
+
 /* live satellite clouds: EUMETSAT Meteosat IODC infrared 10.8 µm, 15-min images */
 let cLayers=null,cTimes=[],cIdx=0,cReady=false,cImg=null,cTick=0;
 const CB4=[-3,66,10,80]; /* lat0,lon0,lat1,lon1 */
@@ -634,6 +704,7 @@ function setMode(m){wxMode=m;['wxRain','wxWind','wxTemp','wxCloud','wxOff'].forE
   $('wxSrc').textContent = m==='cloud'?'Live satellite · EUMETSAT Meteosat (infrared) · brighter = colder, higher cloud tops':'Model forecast · Open-Meteo';
   if(m==='cloud'){$('wxBody').hidden=false;$('wxLg').style.background='linear-gradient(90deg,rgba(0,0,0,.6),#fff)';$('wxLgl').innerHTML='<span>clear / low</span><span>tall storm clouds</span>';cloudOn();return;}
   $('wxBody').hidden = m==='off';
+  setTimeout(linesSync,0);
   if(m==='off'){if(wxImg){map.removeLayer(wxImg);wxImg=null;}return;}
   if(!wxGrid){$('wxT').textContent='Loading…';legend();loadWxGrid();} else buildFrames();}
 $('wxRain').onclick=()=>setMode('rain');$('wxCloud').onclick=()=>setMode('cloud');$('wxWind').onclick=()=>setMode('wind');$('wxTemp').onclick=()=>setMode('temp');$('wxOff').onclick=()=>setMode('off');
