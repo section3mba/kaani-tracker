@@ -82,7 +82,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 <header class="top">
   <h1>Cyclone Kaani tracker</h1>
-  <div style="text-align:right"><small id="clock">Loading…</small><br><small id="visits" style="color:var(--you)"></small></div>
+  <small id="clock">Loading…</small>
 </header>
 <div id="alertbar" class="abar"></div>
 
@@ -538,7 +538,6 @@ $('cgo').addEventListener('click', ()=>{
   if(!seen) ls('kaani-seen','1'); ls('kaani-day',day);
   const f=n=>n==null?'–':n.toLocaleString();
   if(uniq==null&&views==null) return;
-  $('visits').textContent=f(uniq)+' visitors · '+f(today)+' today';
   $('visitfoot').textContent='Visitors: '+f(uniq)+' · today: '+f(today)+' · total page views: '+f(views);
 })();
 
