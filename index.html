@@ -38,6 +38,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
 .panel{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:22px;align-items:start}
 .panel .stats{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:0}
+.stat.apt{grid-column:3 / span 3;grid-row:2 / span 2}
+.aptlist{display:grid;gap:6px;margin-top:6px}
+.aptlist .ar{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,2.4fr);gap:8px;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+.aptlist .ar b{font-size:14px;display:inline;font-family:Inter,sans-serif}
+.fc{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff}
+.fc.VFR{background:#1d9e75}.fc.MVFR{background:#2f6fd1}.fc.IFR{background:#d6452f}.fc.LIFR{background:#a12fb8}
+.aptlinks{margin-top:8px;font-size:13px}
+@media(max-width:1000px){.stat.apt{grid-column:1 / -1;grid-row:auto}}
 .ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .ctrl .loc{margin-top:0}
 .srch{position:relative;flex:1 1 260px;min-width:220px}.srch input{width:100%}
@@ -116,6 +124,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <div class="stat"><em>Expected landfall</em><b id="eta">–</b><em id="cl2"></em></div>
       <div class="stat"><em>Closest approach to you</em><b id="cap">–</b><em id="capt"></em></div>
       <div class="stat"><em>Closest approach in</em><b id="cin">–</b><em id="cin2"></em></div>
+      <div class="stat apt" id="aptbox"><em>Airports – live weather (Met Service)</em><div id="aptlist" class="aptlist"><span style="color:var(--mute);font-size:13px">Loading airport weather…</span></div>
+        <div class="aptlinks"><a href="https://www.fis.com.mv/" target="_blank" rel="noopener">Velana live flight board ›</a> · <a href="https://v2.meteorology.gov.mv/aviation" target="_blank" rel="noopener">Met Service aviation ›</a></div></div>
     </div>
    </div>
    <div class="ctrl">
@@ -573,6 +583,34 @@ function renderMMS(){
   }
 }
 loadMMS(); setInterval(loadMMS,5*60e3);
+/* ---------- live airport weather (Met Service aviation feed: METAR/TAF/SIGMET) ---------- */
+const APT={VRMK:'Kadhdhoo (Laamu)',VRMT:'Kaadedhdhoo (Gaafu Dh.)',VRMG:'Gan (Addu)',VRDA:'Maamigili (Alif Dh.)',VRMM:'Velana (Malé)',VRMH:'Hanimaadhoo (Haa Dh.)'};
+const WXW={RA:'rain',DZ:'drizzle',SH:'showers',TS:'thunderstorm',HZ:'haze',BR:'mist',FG:'fog',SQ:'squalls',GS:'hail',FU:'smoke'};
+const C16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function decodeMetar(t){
+  const o={};const tk=t.replace(/=$/,'').split(/\s+/);const tempo=t.indexOf(' TEMPO ');const main=tempo>0?t.slice(0,tempo):t;
+  const w=main.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT\b/);if(w){o.dir=w[1]==='VRB'?'variable':C16[Math.round(+w[1]/22.5)%16];o.kt=+w[2];o.g=w[3]?+w[3]:null;}
+  const v=main.match(/KT\s+(?:\d{3}V\d{3}\s+)?(\d{4}|CAVOK)\b/);o.vis=v?(v[1]==='CAVOK'?10:+v[1]/1000):null;
+  const wx=[];(main.match(/\s([-+]?(?:VC)?(?:SH|TS)?(?:RA|DZ|HZ|BR|FG|SQ|GS|FU)+|[-+]?TS|[-+]?SH)(?=\s)/g)||[]).forEach(x=>{x=x.trim();let i=x[0]==='-'?'light ':x[0]==='+'?'heavy ':'';x=x.replace(/^[-+]/,'').replace(/^VC/,'');const parts=x.match(/.{2}/g)||[];let ph;if(parts[0]==='SH'&&parts.length>1)ph=parts.slice(1).map(p=>WXW[p]||p).join(' ')+' showers';else if(parts[0]==='TS'&&parts.length>1)ph='thunderstorm with '+parts.slice(1).map(p=>WXW[p]||p).join(' ');else ph=parts.map(p=>WXW[p]||p).join(' ');wx.push(i+ph);});o.wx=wx.join(', ');
+  let ceil=null;(main.match(/\b(BKN|OVC|VV)(\d{3})/g)||[]).forEach(c=>{const h=+c.slice(-3)*100;if(ceil===null||h<ceil)ceil=h;});o.ceil=ceil;
+  const v2=o.vis??10;o.cat=(v2<1.6||(ceil!==null&&ceil<500))?'LIFR':(v2<4.8||(ceil!==null&&ceil<1000))?'IFR':(v2<=8||(ceil!==null&&ceil<=3000))?'MVFR':'VFR';
+  if(tempo>0){const tg=t.slice(tempo).match(/(\d{3})(\d{2,3})G(\d{2,3})KT/);if(tg)o.tempoG=+tg[3];o.tempoTS=/TS/.test(t.slice(tempo));}
+  return o;
+}
+function tafMax(t){let g=0;(t.match(/G(\d{2,3})KT/g)||[]).forEach(x=>{g=Math.max(g,+x.slice(1,-2));});return{g,ts:/TS/.test(t)};}
+const kmh=k=>Math.round(k*1.852);
+async function loadAviation(){
+  let j;try{const r=await fetch('https://interlink.meteorology.gov.mv/api/aviation',{cache:'no-store'});if(!r.ok)throw 0;j=await r.json();}catch(e){$('aptlist').innerHTML='<span style="color:var(--mute);font-size:13px">Airport weather unavailable right now.</span>';return;}
+  const M={},T={};(j.metar||[]).forEach(m=>M[m.station]=m);(j.taf||[]).forEach(m=>T[m.station]=m);
+  const rows=Object.keys(APT).filter(k=>M[k]).map(k=>{const d=decodeMetar(M[k].text||'');const tf=T[k]?tafMax(T[k].text||''):null;
+    const wind=d.kt!=null?`${d.dir} ${d.kt} kt (${kmh(d.kt)} km/h)${d.g?`, gusts ${d.g} kt (${kmh(d.g)} km/h)`:''}`:'–';
+    const fut=tf&&(tf.g||tf.ts)?` · next 24 h: ${tf.g?'gusts to '+tf.g+' kt ('+kmh(tf.g)+' km/h)':''}${tf.g&&tf.ts?', ':''}${tf.ts?'thunderstorms':''}`:'';
+    const tm=(M[k].issued_at||'').slice(11,16);
+    return `<div class="ar"><span><b>${esc(APT[k])}</b><br><span style="color:var(--mute)">${esc(tm?tm+' UTC':'')}</span></span><span class="fc ${d.cat}" title="Flight conditions">${d.cat}</span><span>${esc(wind)} · vis ${d.vis!=null?esc(d.vis>=10?'10+':d.vis.toFixed(1))+' km':'–'}${d.wx?' · '+esc(d.wx):''}<span style="color:var(--mute)">${esc(fut)}</span></span></div>`;});
+  const sg=(j.sigmet||[]).map(x=>x.text||'').filter(x=>x&&!/\bCNL\b/.test(x));
+  $('aptlist').innerHTML=rows.join('')+(sg.length?`<div class="ar" style="grid-template-columns:1fr"><span><b style="color:var(--warn)">SIGMET in force</b> – dangerous weather warning for aircraft over the Maldives</span></div>`:'');
+}
+loadAviation(); setInterval(loadAviation,10*60e3);
 
 /* ---------- live wind & tide (Open-Meteo) ---------- */
 let wxAt=null, wxTime=0, WX=null;
