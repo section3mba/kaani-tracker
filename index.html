@@ -93,6 +93,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div class="sub">Estimated distance from you to the storm centre right now</div>
     <div class="big num" id="dist">–<span>km</span></div>
     <div class="you" id="youname"></div>
+    <div id="crowd" style="font-size:14px;color:var(--ink);margin-top:2px"></div>
     <div class="dir" id="dir">Waiting for your location…</div>
     <div class="sub" id="where"></div>
     <div id="badge"></div>
@@ -473,6 +474,33 @@ function ticks(X,a,b,H){let o='';const d=new Date(a);const step=12*36e5;let s=Ma
 const wxRO=new ResizeObserver(()=>drawWx());wxRO.observe($('wchart'));
 setInterval(()=>loadWx(false),10*60e3);
 
+/* ---------- people at this place (GPS only) ---------- */
+const AB='https://abacus.jasoncameron.dev/', ABNS='section3mba-kaani-tracker';
+const ab=async(op,key)=>{try{const r=await fetch(AB+op+'/'+ABNS+'/'+key);if(!r.ok)return 0;const j=await r.json();return typeof j.value==='number'?j.value:0}catch(e){return null}};
+const ls2=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const slug=n=>n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);
+let crowdBusy=false;
+async function crowd(){
+  if(!me||!me.name||crowdBusy) return; const n=me.name;
+  if(/^near |^-?\d/.test(n)){ $('crowd').textContent=''; return; }
+  const k=slug(n); if(k.length<3) return;
+  crowdBusy=true;
+  try{
+    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Indian/Maldives'}).format(new Date()).replace(/-/g,'');
+    const b=Math.floor(Date.now()/3e5), dk='p-'+k+'-d-'+day;
+    if(meSrc==='gps'){
+      if(ls2('kaani-pd-'+k)!==day){ await ab('hit',dk); ls2('kaani-pd-'+k,day); }
+      if(ls2('kaani-pb-'+k)!==String(b)){ await ab('hit','p-'+k+'-b-'+b); ls2('kaani-pb-'+k,String(b)); }
+    }
+    const [t,b0,b1,b2]=await Promise.all([ab('get',dk),ab('get','p-'+k+'-b-'+b),ab('get','p-'+k+'-b-'+(b-1)),ab('get','p-'+k+'-b-'+(b-2))]);
+    if(!me||me.name!==n) return;
+    if(t===null&&b0===null){ $('crowd').textContent=''; return; }
+    const now=Math.max(b0||0,b1||0,b2||0), today=t||0;
+    $('crowd').innerHTML='<b>'+now+'</b> '+(now===1?'person':'people')+' here now · <b>'+today+'</b> today'+(meSrc==='gps'?'':'<span style="color:var(--mute)"> · phones using GPS at this place</span>');
+  } finally { crowdBusy=false; }
+}
+setInterval(crowd,5*60e3);
+
 /* ---------- place names ---------- */
 const PLACES=[['OZEN Reserve Bolifushi',4.0987,73.3978],['Niva Velassaru',4.1212,73.4370],['Adaaran Prestige Vadoo',4.1240,73.4573],['Waldorf Astoria Ithaafushi',4.0135,73.3931],['SO/ Maldives',4.1232,73.4811],['Embudu Village',4.0836,73.5119],['JW Marriott Kaafu Atoll',4.0893,73.5241],['Taj Exotica',4.1010,73.5261],['COMO Cocoa Island',3.9179,73.4698],['Adaaran Club Rannalhi',3.9036,73.3580],['Maafushi',3.9446,73.4909],['Malé',4.1755,73.5093],['Hulhumalé',4.2120,73.5400],['Velana Airport',4.1918,73.5291],['Villimalé',4.1717,73.4846],['Guraidhoo',3.9006,73.4706],['Gulhi',3.9877,73.5033],['Centara Ras Fushi',4.2004,73.4128]];
 let nameCache={lat:null,lon:null,name:''};
@@ -487,11 +515,12 @@ async function placeName(lat,lon){
   nameCache={lat,lon,name};return name;
 }
 const youTip=L.tooltip({permanent:true,direction:'top',offset:[0,-10],className:'lbl you',interactive:false});
-function showName(n){ if(!me) return; me.name=n; $('youname').textContent='Your location: '+n; youTip.setLatLng([me.lat,me.lon]).setContent(n).addTo(map); youMk.setPopupContent('<b>'+esc(n)+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4)); }
+function showName(n){ if(!me) return; me.name=n; $('youname').textContent='Your location: '+n; crowd(); youTip.setLatLng([me.lat,me.lon]).setContent(n).addTo(map); youMk.setPopupContent('<b>'+esc(n)+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4)); }
 
 /* ---------- location ---------- */
 let watchId = null;
-function setMe(lat,lon,label,name){ const moved=!me||dist(me,{lat,lon})>1; me={lat,lon}; if(moved) fitted=false; $('locmsg').textContent = label; render(); setTimeout(()=>loadWx(false),0); if(name) showName(name); else placeName(lat,lon).then(n=>{ if(me&&me.lat===lat&&me.lon===lon) showName(n); }); }
+let meSrc='pick';
+function setMe(lat,lon,label,name){ meSrc=/^Using phone GPS/.test(label)?'gps':'pick'; const moved=!me||dist(me,{lat,lon})>1; me={lat,lon}; if(moved) fitted=false; $('locmsg').textContent = label; render(); setTimeout(()=>loadWx(false),0); if(name) showName(name); else placeName(lat,lon).then(n=>{ if(me&&me.lat===lat&&me.lon===lon) showName(n); }); }
 function useGPS(){
   if (!('geolocation' in navigator)){ fallback('This browser has no location access.'); return; }
   if (window.__noGPS){ fallback('Phone location is not available in this shared view.'); return; }
