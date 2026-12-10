@@ -114,6 +114,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <div class="stat"><em>Wind at you likely from</em><b id="wfrom">–</b><em>rough estimate</em></div>
       <div class="stat"><em>Storm moving</em><b id="spd">–</b><em id="hdg"></em></div>
       <div class="stat"><em>Expected landfall</em><b id="eta">–</b><em id="cl2"></em></div>
+      <div class="stat"><em>Closest approach to you</em><b id="cap">–</b><em id="capt"></em></div>
+      <div class="stat"><em>Closest approach in</em><b id="cin">–</b><em id="cin2"></em></div>
     </div>
    </div>
    <div class="ctrl">
@@ -278,14 +280,14 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div class="camgrid">
     <div>
       <div class="camv"><iframe src="https://www.youtube-nocookie.com/embed/HMmVUTWDN3s?autoplay=1&mute=1&playsinline=1" title="Live camera – Gn. Fuvahmulah City" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-      <div class="note"><span class="live">LIVE</span> Gn. Fuvahmulah City · tap the video for sound or full screen</div>
+      <div class="note"><span class="live">LIVE</span> Gn. Fuvahmulah City · tap the video for sound or full screen. Dhiraagu's other cameras can only be watched on kaani.io – Dhiraagu doesn't allow them to be shown inside other websites.</div>
     </div>
     <div class="camlist">
-      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Malé City</b><small>Opens on kaani.io</small></a>
-      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Hulhumalé</b><small>Opens on kaani.io</small></a>
-      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>L. Gan</b><small>Laamu · near the storm track</small></a>
-      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Adh. Dhangethi</b><small>Opens on kaani.io</small></a>
-      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>B. Eydhafushi</b><small>Opens on kaani.io</small></a>
+      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Malé City</b><small>Opens kaani.io (Dhiraagu)</small></a>
+      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Hulhumalé</b><small>Opens kaani.io (Dhiraagu)</small></a>
+      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>L. Gan</b><small>Laamu · opens kaani.io (Dhiraagu)</small></a>
+      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Adh. Dhangethi</b><small>Opens kaani.io (Dhiraagu)</small></a>
+      <a href="https://kaani.io/" target="_blank" rel="noopener"><span class="live">LIVE</span><b>B. Eydhafushi</b><small>Opens kaani.io (Dhiraagu)</small></a>
       <a href="https://www.youtube.com/watch?v=HMmVUTWDN3s" target="_blank" rel="noopener"><span class="live">LIVE</span><b>Gn. Fuvahmulah</b><small>Open on YouTube</small></a>
     </div>
   </div>
@@ -453,6 +455,11 @@ function render(){
   closeMk.setLatLng([c.lat,c.lon]).addTo(map).bindPopup('<b>Closest approach (forecast track)</b><br>'+Math.round(c.d)+' km · '+esc(fmtT(c.ms)));
   closeLine.setLatLngs([[me.lat,me.lon],[c.lat,c.lon]]).addTo(map);
   closeTip.setLatLng([me.lat+(c.lat-me.lat)*0.7,me.lon+(c.lon-me.lon)*0.7]).setContent('Closest: '+Math.round(c.d)+' km · '+fmtT(c.ms)).addTo(map);
+  $('cap').textContent = Math.round(c.d) + ' km';
+  $('capt').textContent = (c.ms<now?'Passed · ':'') + fmtT(c.ms) + ' · forecast track';
+  const hrs=(c.ms-now)/36e5;
+  $('cin').textContent = hrs>0 ? (hrs<1?Math.round(hrs*60)+' min':Math.floor(hrs)+' h '+Math.round((hrs%1)*60)+' min') : 'Passed';
+  $('cin2').textContent = hrs>0 ? 'at about '+Math.round(c.d)+' km' : 'storm moving away';
   rings.forEach(r=>r.setLatLng([me.lat,me.lon]).addTo(map));
   if (!fitted){ map.fitBounds(L.latLngBounds([[me.lat,me.lon],[s.lat,s.lon],[c.lat,c.lon]]).pad(.35)); fitted=true; }
   $('rows').innerHTML = rowsHTML(me);
@@ -577,7 +584,7 @@ setInterval(()=>loadWx(false),10*60e3);
 
 /* ---------- people at this place (GPS only) ---------- */
 const AB='https://abacus.jasoncameron.dev/', ABNS='section3mba-kaani-tracker';
-const ab=async(op,key)=>{try{const r=await fetch(AB+op+'/'+ABNS+'/'+key);if(!r.ok)return 0;const j=await r.json();return typeof j.value==='number'?j.value:0}catch(e){return null}};
+const ab=async(op,key)=>{try{const r=await fetch(AB+op+'/'+ABNS+'/'+key);if(r.status===404)return 0;if(!r.ok)return null;const j=await r.json();return typeof j.value==='number'?j.value:0}catch(e){return null}};
 const ls2=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const slug=n=>n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);
 let crowdBusy=false;
@@ -596,7 +603,8 @@ async function crowd(){
     const [t,b0,b1,b2]=await Promise.all([ab('get',dk),ab('get','p-'+k+'-b-'+b),ab('get','p-'+k+'-b-'+(b-1)),ab('get','p-'+k+'-b-'+(b-2))]);
     if(!me||me.name!==n) return;
     if(t===null&&b0===null){ $('crowd').textContent=''; return; }
-    const now=Math.max(b0||0,b1||0,b2||0), today=t||0;
+    if(t===null||b0===null) return;
+    const now=Math.max(b0||0,b1||0,b2||0), today=Math.max(t||0,now);
     $('crowd').innerHTML='<b>'+now+'</b> '+(now===1?'person':'people')+' here now · <b>'+today+'</b> today'+(meSrc==='gps'?'':'<span style="color:var(--mute)"> · phones using GPS at this place</span>');
   } finally { crowdBusy=false; }
 }
