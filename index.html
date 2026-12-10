@@ -522,55 +522,64 @@ setInterval(crowd,5*60e3);
 /* ---------- animated rain / temperature layer (Open-Meteo model data) ---------- */
 map.createPane('wx');map.getPane('wx').style.zIndex=350;map.getPane('wx').style.pointerEvents='none';
 const WB={la0:-1.5,la1:8.5,lo0:69,lo1:78,st:0.5};
-let wxMode='rain', wxFrames=null, wxIdx=0, wxPlay=true, wxImg=null, wxGrid=null, wxTimer=null;
+let wxMode='off', wxFrames=null, wxIdx=0, wxPlay=true, wxImg=null, wxGrid=null, wxTimer=null;
 const RAINC=[[0,[0,0,0,0]],[0.2,[120,190,255,110]],[1,[40,120,255,170]],[3,[20,200,90,190]],[6,[250,220,40,200]],[10,[255,140,20,210]],[20,[230,30,40,220]]];
+const WINDC=[[10,[0,0,0,0]],[20,[120,200,255,90]],[30,[60,170,230,140]],[40,[90,210,90,160]],[50,[250,220,40,180]],[62,[255,140,20,200]],[75,[230,30,40,210]],[90,[200,40,180,220]]];
 const TEMPC=[[23,[40,90,230,120]],[26,[40,190,200,120]],[28,[90,210,90,120]],[29.5,[250,220,40,130]],[31,[255,140,20,140]],[33,[230,30,40,150]]];
 function cmap(v,C){if(v==null||isNaN(v))return[0,0,0,0];if(v<=C[0][0])return C[0][1];for(let i=1;i<C.length;i++){if(v<=C[i][0]){const f=(v-C[i-1][0])/(C[i][0]-C[i-1][0]);return C[i-1][1].map((x,k)=>x+f*(C[i][1][k]-x));}}return C[C.length-1][1];}
 const wxCtl=L.control({position:'topright'});
-wxCtl.onAdd=()=>{const d=L.DomUtil.create('div','wxc');d.innerHTML=`<div class="row"><button id="wxRain" class="on">Rain</button><button id="wxTemp">Temperature</button><button id="wxOff">Off</button></div>
-<div class="row" style="align-items:center"><button id="wxPlay" aria-label="Play or pause">❚❚</button><span id="wxT">Loading…</span></div>
+wxCtl.onAdd=()=>{const d=L.DomUtil.create('div','wxc');d.innerHTML=`<div class="row"><button id="wxRain">Rain</button><button id="wxWind">Wind</button><button id="wxTemp">Temp</button><button id="wxOff" class="on">Off</button></div>
+<div id="wxBody" hidden><div class="row" style="align-items:center"><button id="wxPlay" aria-label="Play or pause">❚❚</button><span id="wxT">Loading…</span></div>
 <input id="wxS" type="range" min="0" max="0" value="0" step="1" aria-label="Forecast time">
-<div class="lg" id="wxLg"></div><div class="lgl" id="wxLgl"></div><div style="font-size:11px;color:#9fb3c8">Model forecast · Open-Meteo</div>`;
+<div class="lg" id="wxLg"></div><div class="lgl" id="wxLgl"></div><div style="font-size:11px;color:#9fb3c8">Model forecast · Open-Meteo</div></div>`;
 L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d;};
 wxCtl.addTo(map);
-function legend(){const C=wxMode==='rain'?RAINC:TEMPC;$('wxLg').style.background='linear-gradient(90deg,'+C.map(c=>'rgba('+c[1].slice(0,3).join(',')+','+(Math.max(c[1][3],60)/255).toFixed(2)+')').join(',')+')';
-  $('wxLgl').innerHTML=wxMode==='rain'?'<span>0.2</span><span>3</span><span>10</span><span>20+ mm/h</span>':'<span>23</span><span>28</span><span>31</span><span>33 °C</span>';}
+function legend(){const C=wxMode==='rain'?RAINC:wxMode==='wind'?WINDC:TEMPC;$('wxLg').style.background='linear-gradient(90deg,'+C.map(c=>'rgba('+c[1].slice(0,3).join(',')+','+(Math.max(c[1][3],60)/255).toFixed(2)+')').join(',')+')';
+  $('wxLgl').innerHTML=wxMode==='rain'?'<span>0.2</span><span>3</span><span>10</span><span>20+ mm/h</span>':wxMode==='wind'?'<span>20</span><span>40</span><span>62</span><span>90+ km/h</span>':'<span>23</span><span>28</span><span>31</span><span>33 °C</span>';}
 async function loadWxGrid(){
   const lats=[],lons=[];for(let a=WB.la0;a<=WB.la1+1e-9;a+=WB.st)for(let o=WB.lo0;o<=WB.lo1+1e-9;o+=WB.st){lats.push(a.toFixed(1));lons.push(o.toFixed(1));}
-  const url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly=precipitation,temperature_2m&forecast_days=3&timezone=GMT';
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly=precipitation,temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh&forecast_days=3&timezone=GMT';
   try{const r=await fetch(url);const j=await r.json();const arr=Array.isArray(j)?j:[j];
     const t=arr[0].hourly.time.map(x=>Date.parse(x+'Z'));const now=Date.now();
     const idx=[];t.forEach((x,k)=>{if(x>=now-36e5&&x<=now+48*36e5&&(idx.length===0||x-t[idx[idx.length-1]]>=3*36e5-1))idx.push(k);});
-    wxGrid={t,idx,P:arr.map(p=>p.hourly.precipitation),T:arr.map(p=>p.hourly.temperature_2m),nLa:Math.round((WB.la1-WB.la0)/WB.st)+1,nLo:Math.round((WB.lo1-WB.lo0)/WB.st)+1};
+    wxGrid={t,idx,P:arr.map(p=>p.hourly.precipitation),T:arr.map(p=>p.hourly.temperature_2m),WS:arr.map(p=>p.hourly.wind_speed_10m),WD:arr.map(p=>p.hourly.wind_direction_10m),nLa:Math.round((WB.la1-WB.la0)/WB.st)+1,nLo:Math.round((WB.lo1-WB.lo0)/WB.st)+1};
     $('wxS').max=idx.length-1;buildFrames();
   }catch(e){$('wxT').textContent='Weather layer unavailable';}
 }
 function buildFrames(){
-  if(!wxGrid)return;const g=wxGrid,S=8,W=(g.nLo-1)*S+1,H=(g.nLa-1)*S+1,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
-  const C=wxMode==='rain'?RAINC:TEMPC,src=wxMode==='rain'?g.P:g.T;
+  if(!wxGrid||wxMode==='off')return;const g=wxGrid,S=20,W=(g.nLo-1)*S+1,H=(g.nLa-1)*S+1,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
+  const C=wxMode==='rain'?RAINC:wxMode==='wind'?WINDC:TEMPC,src=wxMode==='rain'?g.P:wxMode==='wind'?g.WS:g.T;
   wxFrames=g.idx.map(k=>{const im=cx.createImageData(W,H);
     for(let y=0;y<H;y++){const fy=(H-1-y)/S,i0=Math.floor(fy),i1=Math.min(i0+1,g.nLa-1),dy=fy-i0;
       for(let x=0;x<W;x++){const fx=x/S,j0=Math.floor(fx),j1=Math.min(j0+1,g.nLo-1),dx=fx-j0;
         const v=(a,b)=>{const q=src[a*g.nLo+b];return q?q[k]:null};const a=v(i0,j0),b=v(i0,j1),c=v(i1,j0),d=v(i1,j1);
         const val=(a==null||b==null||c==null||d==null)?null:(a*(1-dx)+b*dx)*(1-dy)+(c*(1-dx)+d*dx)*dy;
         const col=cmap(val,C),o=(y*W+x)*4;im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=col[3];}}
-    cx.putImageData(im,0,0);return cv.toDataURL();});
+    cx.putImageData(im,0,0);
+    if(wxMode==='wind'){cx.strokeStyle='rgba(255,255,255,.85)';cx.fillStyle='rgba(255,255,255,.85)';cx.lineWidth=1.6;
+      for(let i=0;i<g.nLa;i+=2)for(let j=0;j<g.nLo;j+=2){const n=i*g.nLo+j,d=g.WD[n]?g.WD[n][k]:null,v=g.WS[n]?g.WS[n][k]:null;if(d==null||v==null)continue;
+        const a=(d+180)*Math.PI/180,L2=Math.min(16,5+v/6),x=j*S,y=H-1-i*S,ex=x+Math.sin(a)*L2,ey=y-Math.cos(a)*L2;
+        cx.beginPath();cx.moveTo(x-Math.sin(a)*L2*0.4,y+Math.cos(a)*L2*0.4);cx.lineTo(ex,ey);cx.stroke();
+        cx.beginPath();cx.moveTo(ex,ey);cx.lineTo(ex-Math.sin(a-0.5)*5,ey+Math.cos(a-0.5)*5);cx.lineTo(ex-Math.sin(a+0.5)*5,ey+Math.cos(a+0.5)*5);cx.closePath();cx.fill();}}
+    return cv.toDataURL();});
   legend();showFrame();
 }
 function showFrame(){
   if(!wxFrames||wxMode==='off')return;const b=[[WB.la0-WB.st/2,WB.lo0-WB.st/2],[WB.la1+WB.st/2,WB.lo1+WB.st/2]];
   if(!wxImg)wxImg=L.imageOverlay(wxFrames[wxIdx],b,{pane:'wx',opacity:1,interactive:false}).addTo(map);else wxImg.setUrl(wxFrames[wxIdx]);
-  $('wxS').value=wxIdx;$('wxT').textContent=(wxMode==='rain'?'Rain · ':'Temp · ')+hh(wxGrid.t[wxGrid.idx[wxIdx]]);
+  $('wxS').value=wxIdx;$('wxT').textContent=({rain:'Rain',wind:'Wind',temp:'Temp'}[wxMode])+' · '+hh(wxGrid.t[wxGrid.idx[wxIdx]]);
 }
 function tick(){if(wxPlay&&wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
 const reduceMo=matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduceMo)wxPlay=false;
 wxTimer=setInterval(tick,900);
-function setMode(m){wxMode=m;['wxRain','wxTemp','wxOff'].forEach(id=>$(id).classList.remove('on'));$({rain:'wxRain',temp:'wxTemp',off:'wxOff'}[m]).classList.add('on');
-  if(m==='off'){if(wxImg){map.removeLayer(wxImg);wxImg=null;}$('wxT').textContent='Layer off';return;} buildFrames();}
-$('wxRain').onclick=()=>setMode('rain');$('wxTemp').onclick=()=>setMode('temp');$('wxOff').onclick=()=>setMode('off');
+function setMode(m){wxMode=m;['wxRain','wxWind','wxTemp','wxOff'].forEach(id=>$(id).classList.remove('on'));$({rain:'wxRain',wind:'wxWind',temp:'wxTemp',off:'wxOff'}[m]).classList.add('on');
+  $('wxBody').hidden = m==='off';
+  if(m==='off'){if(wxImg){map.removeLayer(wxImg);wxImg=null;}return;}
+  if(!wxGrid){$('wxT').textContent='Loading…';legend();loadWxGrid();} else buildFrames();}
+$('wxRain').onclick=()=>setMode('rain');$('wxWind').onclick=()=>setMode('wind');$('wxTemp').onclick=()=>setMode('temp');$('wxOff').onclick=()=>setMode('off');
 $('wxPlay').onclick=()=>{wxPlay=!wxPlay;$('wxPlay').textContent=wxPlay?'❚❚':'▶';};if(!wxPlay)$('wxPlay').textContent='▶';
 $('wxS').oninput=e=>{wxIdx=+e.target.value;wxPlay=false;$('wxPlay').textContent='▶';showFrame();};
-loadWxGrid(); setInterval(loadWxGrid,60*60e3);
+setInterval(()=>{if(wxMode!=='off')loadWxGrid()},60*60e3);
 
 /* ---------- resort search ---------- */
 const RESORTS=[["Adaaran Club Rannalhi", 3.9032, 73.3589], ["Adaaran Prestige Vadoo", 4.124, 73.4573], ["Adaaran Prestige Water Villas", 5.4574, 72.9822], ["ananea Madivaru Maldives", 4.1189, 72.9378], ["Angsana Velavaru Resort", 2.9798, 73.0163], ["Arena Fushi Sea View", 3.9453, 73.4916], ["Bandos Island Resort", 4.2695, 73.4917], ["Baros Maldives", 4.285, 73.4269], ["Canareef Resort Maldives", -0.6266, 73.2264], ["Centara Grand Island Resort & Spa", 3.5937, 72.8835], ["Centara Ras Fushi Resort & Spa", 4.2003, 73.4128], ["Cheval Blanc Randheli", 5.692, 73.3409], ["Cinnamon Dhonveli Maldives", 4.3189, 73.5915], ["Cinnamon Hakuraa Huraa", 2.854, 73.5395], ["Cinnamon Island", 6.8483, 73.1518], ["Club Med Kani", 4.3425, 73.6072], ["COMO Cocoa Island", 3.9179, 73.4698], ["Conrad Maldives Rangali Island", 3.6176, 72.7233], ["Constance Moofushi Resort", 3.8854, 72.7286], ["Dhiggiri", 3.6452, 73.4876], ["Dhoadhi Retreat", 4.374, 73.654], ["Didhoofinolhu", 3.4984, 72.8967], ["Dusit Thani Maldives", 5.2067, 73.0845], ["Eden Village Palm Beach Resort & Spa", 5.4678, 73.5623], ["Embudu Village", 4.0836, 73.5119], ["Eri Maldives", 4.59, 73.4147], ["Fairmont Maldives Sirru Fen Fushi", 6.2875, 73.0123], ["Filitheyo Island Resort", 3.2138, 73.0373], ["Finolhu Baa Atoll", 5.0177, 72.9601], ["Fiyavalhu Maldives", 3.697, 72.7121], ["Four Seasons Kuda Huraa", 4.328, 73.5974], ["Four Seasons Landaa Giraavaru", 5.2864, 73.115], ["Furaveri Island Resort and Spa", 5.4413, 72.9096], ["Hilton Maldives Amingiri Resort & Spa", 4.2504, 73.3665], ["Hulhule Island Hotel", 4.1944, 73.5262], ["Ifuru Resort", 5.7087, 73.0223], ["Innahura Maldives Resort", 5.35, 73.6541], ["Iru Fushi Beach & Spa Resort", 5.7447, 73.324], ["Island Cottage (Maafushi)", 3.9394, 73.4881], ["Islandway Etos", 3.9001, 73.4686], ["Ithaa Beach Maldives", 3.9012, 73.4692], ["JA Manafaru Resort", 6.9973, 72.94], ["JW Marriott Maldives Kaafu Atoll", 4.0893, 73.5241], ["JW Marriott Maldives Resort & Spa (Shaviyani)", 6.0904, 73.2036], ["Kaashidhoo View Hotel", 4.9586, 73.4647], ["Kagi Maldives Spa Island", 4.677, 73.5009], ["Kandima Maldives", 2.738, 73.0164], ["Kanuhura Maldives", 5.5327, 73.5067], ["Kihaad Resort", 5.1903, 73.1316], ["Kinan Retreat", 3.68, 73.4165], ["Komandoo Island Resort", 5.4944, 73.4237], ["Kuramathi Island Resort", 4.2602, 72.9763], ["Kuredu Island Resort", 5.55, 73.4649], ["Kurumba Maldives", 4.2256, 73.5204], ["Lagoon Villa Maldives", 4.438, 72.9597], ["Le Méridien Maldives Resort & Spa", 5.2738, 73.589], ["Liyela Retreat", 3.9441, 73.4908], ["Makunudu Island Resort", 4.5428, 73.4056], ["Mercure Maldives Kooddoo Resort", 0.7303, 73.4325], ["Mirihi Island Resort", 3.6198, 72.7808], ["Niva Velassaru Maldives", 4.1212, 73.437], ["NOOE Maldives Kunaavashi", 3.6367, 73.3648], ["Nova Maldives", 3.5789, 72.9013], ["Ocean Retreat & Spa", 3.9024, 73.468], ["OUTRIGGER Maldives Maafushivaru Resort", 3.6079, 72.9003], ["OZEN Reserve Bolifushi", 4.0987, 73.3978], ["Park Hyatt Maldives Hadahaa", 0.5061, 73.4538], ["Pullman Maldives All-Inclusive Resort", 0.8439, 73.4089], ["Raakani Villas", 3.9009, 73.4662], ["Radisson Blu Resort Maldives", 3.5452, 72.7193], ["Raffles Maldives Meradhoo Resort", 0.5873, 73.0933], ["Ranthari Hotel and Spa Ukulhas", 4.2123, 72.8659], ["Reethi Beach Resort", 5.2532, 73.1636], ["Reethi Faru Resort", 5.4927, 72.9374], ["Resort of Hulhidhoo", 3.494, 73.534], ["Robinson Club Maldives", 0.5338, 73.19], ["Royal Island Resort and Spa", 5.1629, 73.0522], ["Safari Island", 3.9587, 72.9133], ["Santorini Maafushi Maldives", 3.9409, 73.4894], ["Sheraton Maldives Full Moon Resort & Spa", 4.25, 73.5446], ["SO/ Maldives", 4.1232, 73.4811], ["Soneva Fushi", 5.1126, 73.078], ["Sorenzo Maldives", 4.439, 72.9619], ["Summer Island Maldives", 4.5336, 73.3723], ["Taj Exotica Resort & Spa", 4.101, 73.5261], ["The Crown Beach Hotel Maldives", 4.4453, 73.7138], ["The Ritz-Carlton Maldives, Fari Islands", 4.6043, 73.5806], ["The St. Regis Maldives Vommuli Resort", 2.9117, 72.8653], ["The Standard, Maldives", 5.3927, 72.9784], ["The Westin Maldives Miriandhoo Resort", 5.0636, 73.0302], ["Thulhagiri Island Resort", 4.3117, 73.4875], ["Tropic Tree Maldives", 3.9897, 73.5084], ["Vakkaru Maldives", 5.1334, 72.9104], ["Veligandu Island Resort & Spa", 4.2987, 73.0116], ["Vilamendhoo Island Resort & Spa", 3.6338, 72.9588], ["Villa Haven Maldives", 3.4755, 72.824], ["VOI Maayafushi Resort", 4.0738, 72.8877], ["W Maldives", 4.0075, 72.8106], ["Waldorf Astoria Maldives Ithaafushi", 4.0149, 73.3838], ["Yash Nature Resort", 2.9178, 72.8837]];
