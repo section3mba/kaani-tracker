@@ -140,7 +140,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div id="locmsg"></div>
   </div>
   <div id="map" role="region" aria-label="Map of storm track and your location"></div>
-  <div class="sub" style="margin-top:-6px">Storm marker, green line and distance: Maldives Met Service alert. Orange forecast track, speed labels and yellow closest-approach line: IMD National Bulletin No. 23 (not a Maldives source).</div>
+  <div class="sub" style="margin-top:-6px">Storm marker, forecast track, speed labels, green and yellow lines: IMD National Bulletin No. 23 forecast track, estimated for the current time. Alerts, winds, landfall and the reported position in the panel above: Maldives Met Service.</div>
 </section>
 
 <style>
@@ -250,14 +250,14 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div class="sub" id="srcline"></div>
   <div class="scroll">
     <table>
-      <thead><tr><th>Issued (Maldives time)</th><th>Alert</th><th>Storm position</th><th class="r">Distance from you</th><th>Winds</th><th>Expected</th></tr></thead>
+      <thead><tr><th>Issued (Maldives time)</th><th>Alert</th><th>Storm position</th><th>Winds</th><th>Expected</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
 </section>
 
 <footer class="foot">
-  <div><b>Not an official warning.</b> The distance is worked out from the storm position given in the latest Maldives Meteorological Service alert. The storm keeps moving between alerts, so always follow the Maldives Meteorological Service and NDMA.</div>
+  <div><b>Not an official warning.</b> The distance is estimated from the latest forecast track for the current time, so the real storm may be ahead of, behind or to the side of it. Always follow the Maldives Meteorological Service and NDMA.</div>
   <div><b>Official sources</b><br>
     Maldives Met Service: <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a><br>
     Met Service official alert (CAP): <a href="https://cap.meteorology.gov.mv/rss/alerts/3504" target="_blank" rel="noopener">Orange Warning, 10 Dec 16:26</a><br>
@@ -313,6 +313,13 @@ function destPt(lat,lon,brgDeg,km){const d=km/R,b=rad(brgDeg),p1=rad(lat),l1=rad
 const OFF = UPDATES.map(u=>({...u, ms:Date.parse(u.sent), ...destPt(u.refLat,u.refLon,CB[u.dir],u.km)}));
 const LATEST = OFF[0];
 const pts = TRACK.map(p => ({...p, ms: Date.parse(p.t)}));
+function stormAt(ms){
+  if (ms <= pts[0].ms) return {...pts[0], before:true};
+  if (ms >= pts[pts.length-1].ms) return {...pts[pts.length-1], after:true};
+  for (let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];
+    if (ms>=a.ms && ms<=b.ms){const f=(ms-a.ms)/(b.ms-a.ms);
+      return {lat:a.lat+f*(b.lat-a.lat), lon:a.lon+f*(b.lon-a.lon), w:f<.5?a.w:b.w, g:f<.5?a.g:b.g, type:f<.5?a.type:b.type};}}
+}
 function closest(me){
   let best={d:1e9};
   for (let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];
@@ -340,8 +347,8 @@ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const km=dist(a,b),h=(
 pts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1})
   .bindPopup(`<b>${esc(fmtT(p.ms))}</b>${p.obs?' (observed)':' (forecast)'}<br>${esc(p.type)}<br>Winds ${esc(p.w)} km/h, gusts ${esc(p.g)}<br><small>IMD forecast track</small>`).addTo(map));
 map.attributionControl.addAttribution('Forecast track: IMD Bulletin 23');
-if (OFF.length>1) L.polyline(OFF.slice().reverse().map(p=>[p.lat,p.lon]),{color:'#ff6b3d',weight:3,dashArray:'8 6',className:'trk'}).addTo(map);
-OFF.slice(1).forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1}).bindPopup(`<b>${esc(fmtT(p.ms))}</b><br>Met Service: ${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}`).addTo(map));
+if (false) L.polyline(OFF.slice().reverse().map(p=>[p.lat,p.lon]),{color:'#ff6b3d',weight:3,dashArray:'8 6',className:'trk'}).addTo(map);
+[].forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1}).bindPopup(`<b>${esc(fmtT(p.ms))}</b><br>Met Service: ${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}`).addTo(map));
 const passed = L.polyline([],{color:'#ff6b3d',weight:4}).addTo(map);
 const stormMk = L.circleMarker([0,0],{radius:13,color:'#ff6b3d',weight:3,fillColor:'#ff6b3d',fillOpacity:.85,className:'pulse'}).addTo(map).bindPopup('');
 const youMk = L.circleMarker([0,0],{radius:9,color:'#fff',weight:2,fillColor:'#2ed3a5',fillOpacity:1});
@@ -359,31 +366,31 @@ function render(){
   const now = Date.now();
   if (typeof renderAlerts==='function') try{renderAlerts()}catch(e){}
   $('clock').textContent = 'Now: ' + fmtT(now) + ' (Maldives)';
-  const s = LATEST;
-  stormMk.setLatLng([s.lat,s.lon]).setPopupContent(`<b>Storm position – Maldives Met Service</b><br>${esc(s.km)} km ${esc(s.dir)} of ${esc(s.ref)}<br>as of ${esc(fmtT(s.ms))}<br>${esc(s.type)}, ${esc(s.winds)}, gusts ${esc(s.gust)}`);
+  const m = LATEST, s = stormAt(now);
+  stormMk.setLatLng([s.lat,s.lon]).setPopupContent(`<b>Estimated storm position now</b><br>On the forecast track (IMD Bulletin) for ${esc(fmtT(now))}<br>${esc(s.type)}, ${esc(s.w)} km/h, gusts ${esc(s.g)}<br><br><b>Met Service last reported:</b><br>${esc(m.km)} km ${esc(m.dir)} of ${esc(m.ref)} at ${esc(fmtT(m.ms))}`);
   cycMk.setLatLng([s.lat,s.lon]);
-  $('wind').textContent = s.winds.replace(/^.*\((.*)\)$/,'$1');
-  $('cat').textContent = s.type + ' · ' + s.winds.split(' (')[0] + ', gusts ' + s.gust.split(' (')[0];
-  $('cdist').textContent = s.km + ' km ' + SHORT[comp(CB[s.dir])];
-  $('ctime').textContent = 'of ' + s.ref + ' · ' + fmtT(s.ms);
-  $('spd').textContent = s.moving.replace(/^./,c=>c.toUpperCase());
+  passed.setLatLngs([...pts.filter(p=>p.ms<=now).map(p=>[p.lat,p.lon]),[s.lat,s.lon]]);
+  $('wind').textContent = m.winds.replace(/^.*\((.*)\)$/,'$1');
+  $('cat').textContent = 'Met Service: ' + m.type + ' · ' + m.winds.split(' (')[0] + ', gusts ' + m.gust.split(' (')[0];
+  $('cdist').textContent = m.km + ' km ' + SHORT[comp(CB[m.dir])];
+  $('ctime').textContent = 'of ' + m.ref + ' · ' + fmtT(m.ms);
+  $('spd').textContent = m.moving.replace(/^./,c=>c.toUpperCase());
   $('hdg').textContent = 'per Met Service alert';
-  $('eta').textContent = s.landfall;
-  $('cl2').textContent = s.within;
+  $('eta').textContent = m.landfall;
+  $('cl2').textContent = m.within;
   if (!me){ $('rows').innerHTML = rowsHTML(null); return; }
   const d = dist(me,s), b = bear(me,s);
   $('dist').innerHTML = Math.round(d).toLocaleString() + '<span>km</span>';
   $('dir').textContent = 'Storm centre is to your ' + DIRS[comp(b)] + ' (' + Math.round(b) + '°)';
-  const ageH=(now-s.ms)/36e5;
-  $('where').textContent = 'From the Met Service position at ' + fmtT(s.ms) + (ageH>=1?' ('+Math.floor(ageH)+' h '+Math.round((ageH%1)*60)+' min ago) – the storm has moved since.':'.');
+  $('where').textContent = s.after ? 'The forecast track has ended – check the latest bulletin.' : 'Estimated for now from the latest forecast track (' + SOURCE.split(' (')[0] + '). Met Service last reported it ' + m.km + ' km ' + m.dir + ' of ' + m.ref + ' at ' + fmtT(m.ms).split(' ').slice(-1)[0] + '.';
   const [lt,fg,bg] = level(d);
   $('badge').innerHTML = `<span class="badge" style="color:${fg};background:${bg};border:1px solid ${fg}">${esc(lt)}</span>`;
   $('wfrom').textContent = d<600 ? SHORT[comp((b-90+360)%360)] : '–';
   youMk.setLatLng([me.lat,me.lon]).addTo(map).bindPopup('<b>'+esc(me.name||'You')+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4));
   link.setLatLngs([[me.lat,me.lon],[s.lat,s.lon]]).addTo(map);
-  linkTip.setLatLng([(me.lat+s.lat)/2,(me.lon+s.lon)/2]).setContent(Math.round(d)+' km · Met Service '+fmtT(s.ms).split(' ').slice(-1)[0]).addTo(map);
+  linkTip.setLatLng([(me.lat+s.lat)/2,(me.lon+s.lon)/2]).setContent('Now: '+Math.round(d)+' km').addTo(map);
   const c = closest(me);
-  closeMk.setLatLng([c.lat,c.lon]).addTo(map).bindPopup('<b>Closest approach (IMD forecast track)</b><br>'+Math.round(c.d)+' km · '+esc(fmtT(c.ms)));
+  closeMk.setLatLng([c.lat,c.lon]).addTo(map).bindPopup('<b>Closest approach (forecast track)</b><br>'+Math.round(c.d)+' km · '+esc(fmtT(c.ms)));
   closeLine.setLatLngs([[me.lat,me.lon],[c.lat,c.lon]]).addTo(map);
   closeTip.setLatLng([me.lat+(c.lat-me.lat)*0.7,me.lon+(c.lon-me.lon)*0.7]).setContent('Closest: '+Math.round(c.d)+' km · '+fmtT(c.ms)).addTo(map);
   rings.forEach(r=>r.setLatLng([me.lat,me.lon]).addTo(map));
@@ -391,7 +398,7 @@ function render(){
   $('rows').innerHTML = rowsHTML(me);
 }
 function rowsHTML(me){
-  return OFF.map((p,i)=>`<tr class="${i===0?'now':'past'}"><td>${esc(fmtT(p.ms))}</td><td><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.alert)}</a></td><td>${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}</td><td class="r">${me?Math.round(dist(me,p))+' km':'–'}</td><td>${esc(p.winds)}, gusts ${esc(p.gust)}</td><td>Landfall ${esc(p.landfall.toLowerCase())}, ${esc(p.within)}</td></tr>`).join('');
+  return OFF.map((p,i)=>`<tr class="${i===0?'now':'past'}"><td>${esc(fmtT(p.ms))}</td><td><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.alert)}</a></td><td>${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}</td><td>${esc(p.winds)}, gusts ${esc(p.gust)}</td><td>Landfall ${esc(p.landfall.toLowerCase())}, ${esc(p.within)}</td></tr>`).join('');
 }
 
 /* ---------- MMS alerts (edit with each new alert) ---------- */
