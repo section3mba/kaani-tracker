@@ -141,7 +141,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div id="locmsg"></div>
   </div>
   <div id="map" role="region" aria-label="Map of storm track and your location"></div>
-  <div class="sub" style="margin-top:-6px">Storm marker, forecast track, speed labels, green and yellow lines: IMD National Bulletin No. 23 forecast track, estimated for the current time. Alerts, winds, landfall and the reported position in the panel above: Maldives Met Service.</div>
+  <div class="sub" style="margin-top:-6px">Storm marker, forecast track, speed labels, green and yellow lines: IMD National Bulletin No. 23 forecast track, estimated for the current time. Alerts, winds, landfall and the reported position in the panel above: Maldives Met Service. Cone of uncertainty: see the official charts from <a href="https://mausam.imd.gov.in/responsive/cycloneinformation.php" target="_blank" rel="noopener">IMD</a> (Track of Cyclonic Disturbance) and the <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Met Service bulletin</a>.</div>
 </section>
 
 <style>
@@ -213,7 +213,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div class="atolls" id="atolls"></div>
   <div id="extra" style="display:grid;gap:8px;margin-top:12px"></div>
   <h2 style="margin-top:20px">Expected conditions by atoll – from Fri 11 Dec 00:00</h2>
-  <div class="sub">Maldives Met Service, <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Cyclone Kaani Bulletin No 2</a> (10 Dec, 16:30). Crossing expected between Thaa and Laamu, Fri 11 Dec 05:00–12:00.</div>
+  <div class="sub">Maldives Met Service, <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Cyclone Kaani Bulletin No 2</a> (10 Dec, 16:30). Crossing expected between Thaa and Laamu, Fri 11 Dec 05:00–12:00. High-risk wind from the bulletin PDF (60–70 mph); the bulletin web page text says 55–70 mph.</div>
   <div id="impact" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px"></div>
 </section>
 
@@ -282,7 +282,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
    direction from a named island, exactly as the alert states it. */
 const UPDATES = [
   {sent:'2026-12-10T16:30+05:00', asOf:'2026-12-10T14:00+05:00', alert:'Cyclone Kaani Bulletin No 2', ref:'L. Kadhdhoo', refLat:1.8592, refLon:73.5219, km:289, dir:'east-southeast',
-   winds:'55–70 mph (89–113 km/h) in Meemu–Laamu', gust:'80 mph (129 km/h)', type:'Severe Cyclonic Storm', moving:'west-northwest',
+   winds:'60–70 mph (97–113 km/h) in Meemu–Laamu', gust:'80 mph (129 km/h)', type:'Severe Cyclonic Storm', moving:'west-northwest',
    landfall:'Between Thaa and Laamu', within:'Fri 11 Dec, 05:00–12:00',
    link:'https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2'},
   {sent:'2026-12-10T16:26:41+05:00', alert:'Orange Warning', ref:'L. Kadhdhoo', refLat:1.8592, refLon:73.5219, km:289, dir:'east-southeast',
@@ -294,7 +294,7 @@ const UPDATES = [
 /* Met Service Bulletin No 2: expected conditions from Fri 11 Dec 00:00, by atoll */
 const IMPACT = {from:'2026-12-11T00:00+05:00', src:'Met Service Cyclone Kaani Bulletin No 2 (16:30, 10 Dec)', link:'https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2',
   tiers:[
-    {name:'High risk', lv:'lvR', atolls:['Meemu','Faafu','Dhaalu','Thaa','Laamu'], wind:'55–70 mph (89–113 km/h)', gust:'80 mph (129 km/h)', surge:'10–12 ft (3.0–3.7 m)'},
+    {name:'High risk', lv:'lvR', atolls:['Meemu','Faafu','Dhaalu','Thaa','Laamu'], wind:'60–70 mph (97–113 km/h)', gust:'80 mph (129 km/h)', surge:'10–12 ft (3.0–3.7 m)'},
     {name:'Moderate risk', lv:'lvO', atolls:['Alif Dhaal','Alif Alif','Vaavu','Gaafu Alif','Gaafu Dhaalu'], wind:'40–55 mph (64–89 km/h)', gust:'65 mph (105 km/h)', surge:'8–10 ft (2.4–3.0 m)'},
     {name:'All other atolls', lv:'lvY', atolls:null, wind:'25–30 mph (40–48 km/h)', gust:'45 mph (72 km/h)', surge:'7–9 ft (2.1–2.7 m)'}
   ]};
