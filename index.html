@@ -898,7 +898,7 @@ async function placeName(lat,lon){
   nameCache={lat,lon,name};return name;
 }
 const youTip=L.tooltip({permanent:true,direction:'top',offset:[0,-10],className:'lbl you',interactive:false});
-function showName(n){ if(!me) return; me.name=n; $('youname').textContent='Your location: '+n; crowd(); youTip.setLatLng([me.lat,me.lon]).setContent(n).addTo(map); youMk.setPopupContent('<b>'+esc(n)+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4)); }
+function showName(n){ if(!me) return; me.name=n; $('youname').textContent='Your location: '+n; crowd(); youTip.setLatLng([me.lat,me.lon]).setContent(n).addTo(map); youMk.setPopupContent('<b>'+esc(n)+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4)); try{ if(tsMs!=null) tsShow(tsMs); }catch(e){} }
 
 /* ---------- location ---------- */
 let watchId = null;
