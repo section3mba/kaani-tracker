@@ -605,11 +605,11 @@ function showFrame(){
   if(!wxImg)wxImg=L.imageOverlay(wxFrames[wxIdx],b,{pane:'wx',opacity:1,interactive:false}).addTo(map);else wxImg.setUrl(wxFrames[wxIdx]);
   $('wxS').value=wxIdx;$('wxT').textContent=({rain:'Rain',wind:'Wind',temp:'Temp'}[wxMode])+' · '+hh(wxGrid.t[wxGrid.idx[wxIdx]]);
 }
-function tick(){if(!wxPlay)return;if(wxMode==='cloud'){if(cReady&&cLayers.length)cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
+function tick(){if(!wxPlay)return;if(wxMode==='cloud'){if(!(cReady&&cLayers.length))return;cTick=(cTick||0)+1;const hold=cIdx===cLayers.length-1?5:2;if(cTick<hold)return;cTick=0;cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
 const reduceMo=matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduceMo)wxPlay=false;
 wxTimer=setInterval(tick,900);
 /* live satellite clouds: EUMETSAT Meteosat IODC infrared 10.8 µm, 15-min images */
-let cLayers=null,cTimes=[],cIdx=0,cReady=false,cImg=null;
+let cLayers=null,cTimes=[],cIdx=0,cReady=false,cImg=null,cTick=0;
 const CB4=[-3,66,10,80]; /* lat0,lon0,lat1,lon1 */
 function cloudURL(t){return 'https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=msg_iodc:ir108&styles=&format=image/png&transparent=true&crs=EPSG:4326&bbox='+CB4.join(',')+'&width=900&height=836&time='+new Date(t).toISOString().replace('.000','');}
 function cloudOn(){
