@@ -605,21 +605,26 @@ function showFrame(){
   if(!wxImg)wxImg=L.imageOverlay(wxFrames[wxIdx],b,{pane:'wx',opacity:1,interactive:false}).addTo(map);else wxImg.setUrl(wxFrames[wxIdx]);
   $('wxS').value=wxIdx;$('wxT').textContent=({rain:'Rain',wind:'Wind',temp:'Temp'}[wxMode])+' · '+hh(wxGrid.t[wxGrid.idx[wxIdx]]);
 }
-function tick(){if(!wxPlay)return;if(wxMode==='cloud'&&cLayers){cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
+function tick(){if(!wxPlay)return;if(wxMode==='cloud'){if(cReady&&cLayers.length)cloudShow((cIdx+1)%cLayers.length);return;}if(wxFrames&&wxMode!=='off'){wxIdx=(wxIdx+1)%wxFrames.length;showFrame();}}
 const reduceMo=matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduceMo)wxPlay=false;
 wxTimer=setInterval(tick,900);
 /* live satellite clouds: EUMETSAT Meteosat IODC infrared 10.8 µm, 15-min images */
-let cLayers=null,cTimes=[],cIdx=0;
+let cLayers=null,cTimes=[],cIdx=0,cReady=false,cImg=null;
+const CB4=[-3,66,10,80]; /* lat0,lon0,lat1,lon1 */
+function cloudURL(t){return 'https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=msg_iodc:ir108&styles=&format=image/png&transparent=true&crs=EPSG:4326&bbox='+CB4.join(',')+'&width=900&height=836&time='+new Date(t).toISOString().replace('.000','');}
 function cloudOn(){
   if(wxImg){map.removeLayer(wxImg);wxImg=null;}
-  if(cLayers) return cloudShow(cLayers.length-1);
+  if(cLayers&&cReady) return cloudShow(cLayers.length-1);
   const step=15*60e3, last=Math.floor((Date.now()-45*60e3)/step)*step;
   cTimes=[];for(let k=8;k>=0;k--)cTimes.push(last-k*step);
-  cLayers=cTimes.map(t=>L.tileLayer.wms('https://view.eumetsat.int/geoserver/ows',{layers:'msg_iodc:ir108',format:'image/png',transparent:true,version:'1.3.0',time:new Date(t).toISOString().replace('.000',''),opacity:0,pane:'wx',attribution:'Clouds: EUMETSAT Meteosat'}).addTo(map));
-  $('wxS').max=cLayers.length-1; cloudShow(cLayers.length-1);
+  cReady=false;let done=0;$('wxT').textContent='Loading satellite images… 0/'+cTimes.length;
+  cLayers=cTimes.map(t=>{const im=new Image();im.onload=im.onerror=()=>{done++;if(wxMode!=='cloud')return;$('wxT').textContent='Loading satellite images… '+done+'/'+cTimes.length;if(done===cTimes.length){cReady=true;cLayers=cLayers.filter(x=>x.ok);cTimes=cLayers.map(x=>x.t);if(!cLayers.length){$('wxT').textContent='Satellite images unavailable';return;}$('wxS').max=cLayers.length-1;cloudShow(cLayers.length-1);}};
+    const o={t,url:cloudURL(t),ok:false};im.addEventListener('load',()=>o.ok=true);im.src=o.url;return o;});
 }
-function cloudShow(i){cIdx=i;cLayers.forEach((l,k)=>l.setOpacity(k===i?0.7:0));$('wxS').value=i;$('wxT').textContent='Clouds · '+hh(cTimes[i]);}
-function cloudOff(){if(cLayers){cLayers.forEach(l=>map.removeLayer(l));cLayers=null;}}
+function cloudShow(i){if(!cReady||!cLayers[i])return;cIdx=i;const b=[[CB4[0],CB4[1]],[CB4[2],CB4[3]]];
+  if(!cImg)cImg=L.imageOverlay(cLayers[i].url,b,{pane:'wx',opacity:0.75,interactive:false,attribution:'Clouds: EUMETSAT Meteosat'}).addTo(map);else cImg.setUrl(cLayers[i].url);
+  $('wxS').value=i;$('wxT').textContent='Clouds · '+hh(cLayers[i].t);}
+function cloudOff(){if(cImg){map.removeLayer(cImg);cImg=null;}}
 function setMode(m){wxMode=m;['wxRain','wxWind','wxTemp','wxCloud','wxOff'].forEach(id=>$(id).classList.remove('on'));$({rain:'wxRain',wind:'wxWind',temp:'wxTemp',cloud:'wxCloud',off:'wxOff'}[m]).classList.add('on');
   if(m!=='cloud')cloudOff();
   $('wxSrc').textContent = m==='cloud'?'Live satellite · EUMETSAT Meteosat (infrared) · brighter = colder, higher cloud tops':'Model forecast · Open-Meteo';
@@ -629,7 +634,7 @@ function setMode(m){wxMode=m;['wxRain','wxWind','wxTemp','wxCloud','wxOff'].forE
   if(!wxGrid){$('wxT').textContent='Loading…';legend();loadWxGrid();} else buildFrames();}
 $('wxRain').onclick=()=>setMode('rain');$('wxCloud').onclick=()=>setMode('cloud');$('wxWind').onclick=()=>setMode('wind');$('wxTemp').onclick=()=>setMode('temp');$('wxOff').onclick=()=>setMode('off');
 $('wxPlay').onclick=()=>{wxPlay=!wxPlay;$('wxPlay').textContent=wxPlay?'❚❚':'▶';};if(!wxPlay)$('wxPlay').textContent='▶';
-$('wxS').oninput=e=>{wxPlay=false;$('wxPlay').textContent='▶';if(wxMode==='cloud'&&cLayers){cloudShow(+e.target.value);return;}wxIdx=+e.target.value;showFrame();};
+$('wxS').oninput=e=>{wxPlay=false;$('wxPlay').textContent='▶';if(wxMode==='cloud'){cloudShow(+e.target.value);return;}wxIdx=+e.target.value;showFrame();};
 setInterval(()=>{if(wxMode!=='off')loadWxGrid()},60*60e3);
 
 /* ---------- resort search ---------- */
