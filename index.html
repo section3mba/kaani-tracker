@@ -106,6 +106,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div class="dir" id="dir">Waiting for your location…</div>
     <div class="sub" id="where"></div>
     <div id="badge"></div>
+    <div id="myimpact" style="margin-top:10px"></div>
     </div>
     <div class="stats">
       <div class="stat"><em>Storm position (Met Service)</em><b id="cdist">–</b><em id="ctime"></em></div>
@@ -211,6 +212,9 @@ tr.closest td{font-weight:700;color:var(--warn)}
   </div>
   <div class="atolls" id="atolls"></div>
   <div id="extra" style="display:grid;gap:8px;margin-top:12px"></div>
+  <h2 style="margin-top:20px">Expected conditions by atoll – from Fri 11 Dec 00:00</h2>
+  <div class="sub">Maldives Met Service, <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Cyclone Kaani Bulletin No 2</a> (10 Dec, 16:30). Crossing expected between Thaa and Laamu, Fri 11 Dec 05:00–12:00.</div>
+  <div id="impact" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px"></div>
 </section>
 
 <section class="cams" style="margin-top:22px">
@@ -261,6 +265,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div><b>Official sources</b><br>
     Maldives Met Service: <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a><br>
     Met Service official alert (CAP): <a href="https://cap.meteorology.gov.mv/rss/alerts/3504" target="_blank" rel="noopener">Orange Warning, 10 Dec 16:26</a><br>
+    Met Service cyclone bulletin: <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Kaani Bulletin No 2, 10 Dec 16:30</a><br>
     Met Service rain/flood warning: <a href="https://cap.meteorology.gov.mv/rss/alerts/3506" target="_blank" rel="noopener">Vaavu–Laamu, 10 Dec 16:51</a><br>
     NDMA disaster hotline: <b>115</b> · Police: <b>119</b></div>
 </footer>
@@ -276,12 +281,24 @@ tr.closest td{font-weight:700;color:var(--warn)}
    Add the newest Met Service alert at the TOP of UPDATES. Position is given as distance + compass
    direction from a named island, exactly as the alert states it. */
 const UPDATES = [
+  {sent:'2026-12-10T16:30+05:00', asOf:'2026-12-10T14:00+05:00', alert:'Cyclone Kaani Bulletin No 2', ref:'L. Kadhdhoo', refLat:1.8592, refLon:73.5219, km:289, dir:'east-southeast',
+   winds:'55–70 mph (89–113 km/h) in Meemu–Laamu', gust:'80 mph (129 km/h)', type:'Severe Cyclonic Storm', moving:'west-northwest',
+   landfall:'Between Thaa and Laamu', within:'Fri 11 Dec, 05:00–12:00',
+   link:'https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2'},
   {sent:'2026-12-10T16:26:41+05:00', alert:'Orange Warning', ref:'L. Kadhdhoo', refLat:1.8592, refLon:73.5219, km:289, dir:'east-southeast',
    winds:'65–75 mph (105–120 km/h)', gust:'80 mph (130 km/h)', type:'Severe Cyclonic Storm', moving:'west-northwest',
    landfall:'Between Meemu and Laamu', within:'within 12 hours of the alert',
    link:'https://cap.meteorology.gov.mv/rss/alerts/3504'}
 ];
 /* ======================================================================================= */
+/* Met Service Bulletin No 2: expected conditions from Fri 11 Dec 00:00, by atoll */
+const IMPACT = {from:'2026-12-11T00:00+05:00', src:'Met Service Cyclone Kaani Bulletin No 2 (16:30, 10 Dec)', link:'https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2',
+  tiers:[
+    {name:'High risk', lv:'lvR', atolls:['Meemu','Faafu','Dhaalu','Thaa','Laamu'], wind:'55–70 mph (89–113 km/h)', gust:'80 mph (129 km/h)', surge:'10–12 ft (3.0–3.7 m)'},
+    {name:'Moderate risk', lv:'lvO', atolls:['Alif Dhaal','Alif Alif','Vaavu','Gaafu Alif','Gaafu Dhaalu'], wind:'40–55 mph (64–89 km/h)', gust:'65 mph (105 km/h)', surge:'8–10 ft (2.4–3.0 m)'},
+    {name:'All other atolls', lv:'lvY', atolls:null, wind:'25–30 mph (40–48 km/h)', gust:'45 mph (72 km/h)', surge:'7–9 ft (2.1–2.7 m)'}
+  ]};
+const tierOf = a => IMPACT.tiers.find(t=>t.atolls&&t.atolls.includes(a)) || IMPACT.tiers[2];
 /* Forecast track for the map lines only (not a Maldives source): IMD National Bulletin.
    Times in Maldives time (+05:00). */
 const ISSUED = '2026-12-10T14:30+05:30';
@@ -370,10 +387,10 @@ function render(){
   stormMk.setLatLng([s.lat,s.lon]).setPopupContent(`<b>Estimated storm position now</b><br>On the forecast track (IMD Bulletin) for ${esc(fmtT(now))}<br>${esc(s.type)}, ${esc(s.w)} km/h, gusts ${esc(s.g)}<br><br><b>Met Service last reported:</b><br>${esc(m.km)} km ${esc(m.dir)} of ${esc(m.ref)} at ${esc(fmtT(m.ms))}`);
   cycMk.setLatLng([s.lat,s.lon]);
   passed.setLatLngs([...pts.filter(p=>p.ms<=now).map(p=>[p.lat,p.lon]),[s.lat,s.lon]]);
-  $('wind').textContent = m.winds.replace(/^.*\((.*)\)$/,'$1');
-  $('cat').textContent = 'Met Service: ' + m.type + ' · ' + m.winds.split(' (')[0] + ', gusts ' + m.gust.split(' (')[0];
+  $('wind').textContent = (m.winds.match(/\(([^)]*)\)/)||[,m.winds])[1];
+  $('cat').textContent = 'Met Service: ' + m.type + ', gusts up to ' + m.gust.split(' (')[0] + (/Meemu/.test(m.winds)?' (Meemu–Laamu)':'');
   $('cdist').textContent = m.km + ' km ' + SHORT[comp(CB[m.dir])];
-  $('ctime').textContent = 'of ' + m.ref + ' · ' + fmtT(m.ms);
+  $('ctime').textContent = 'of ' + m.ref + ' · as of ' + fmtT(m.asOf?Date.parse(m.asOf):m.ms);
   $('spd').textContent = m.moving.replace(/^./,c=>c.toUpperCase());
   $('hdg').textContent = 'per Met Service alert';
   $('eta').textContent = m.landfall;
@@ -382,7 +399,7 @@ function render(){
   const d = dist(me,s), b = bear(me,s);
   $('dist').innerHTML = Math.round(d).toLocaleString() + '<span>km</span>';
   $('dir').textContent = 'Storm centre is to your ' + DIRS[comp(b)] + ' (' + Math.round(b) + '°)';
-  $('where').textContent = s.after ? 'The forecast track has ended – check the latest bulletin.' : 'Estimated for now from the latest forecast track (' + SOURCE.split(' (')[0] + '). Met Service last reported it ' + m.km + ' km ' + m.dir + ' of ' + m.ref + ' at ' + fmtT(m.ms).split(' ').slice(-1)[0] + '.';
+  $('where').textContent = s.after ? 'The forecast track has ended – check the latest bulletin.' : 'Estimated for now from the latest forecast track (' + SOURCE.split(' (')[0] + '). Met Service: ' + m.km + ' km ' + m.dir + ' of ' + m.ref + ' as of ' + fmtT(m.asOf?Date.parse(m.asOf):m.ms).split(' ').slice(-1)[0] + '.';
   const [lt,fg,bg] = level(d);
   $('badge').innerHTML = `<span class="badge" style="color:${fg};background:${bg};border:1px solid ${fg}">${esc(lt)}</span>`;
   $('wfrom').textContent = d<600 ? SHORT[comp((b-90+360)%360)] : '–';
@@ -438,6 +455,8 @@ function renderAlerts(){
   $('extra').innerHTML = ex.map(x=>{const on=now>=Date.parse(x.from);return `<div class="${LVC[x.level][0]}" style="border-radius:10px;padding:10px 12px;font-size:14px"><b>${esc(x.level)} Warning – ${esc(x.area)}</b>${mine&&x.atolls.includes(mine)?' <b>(includes your atoll)</b>':''}<br>${esc(x.what)} · ${on?'in force':'from'} ${esc(tf(Date.parse(x.from)))}–${esc(tf(Date.parse(x.to)))} · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Official alert ›</a></div>`;}).join('');
   const myEx = ex.find(x=>mine&&x.atolls.includes(mine));
   if (myEx) $('alertbar').innerHTML += `<span style="flex-basis:100%;font-size:14px"><b>Also for ${esc(mine)}:</b> ${esc(myEx.what)} until ${esc(tf(Date.parse(myEx.to)))}</span>`;
+  $('impact').innerHTML = IMPACT.tiers.map(t=>`<div class="${t.lv}" style="border-radius:12px;padding:12px 14px;font-size:14px;${mine&&tierOf(mine)===t?'outline:3px solid var(--you);outline-offset:2px':''}"><b style="font-size:16px">${esc(t.name)}</b><br>${t.atolls?esc(t.atolls.join(', ')):'Including Kaafu and Malé'}<br><br>Wind <b>${esc(t.wind)}</b><br>Gusts up to <b>${esc(t.gust)}</b><br>Storm surge <b>${esc(t.surge)}</b></div>`).join('');
+  if (mine){ const t=tierOf(mine); $('myimpact').innerHTML = `<div class="${t.lv}" style="border-radius:10px;padding:8px 12px;font-size:14px"><b>Met Service forecast for ${esc(mine)} from Fri 00:00:</b> wind ${esc(t.wind)}, gusts ${esc(t.gust)}, storm surge ${esc(t.surge)}</div>`; } else $('myimpact').innerHTML='';
   atollLayer.clearLayers();
   ATOLLS.forEach(a=>{ if(a[0]==='Malé')return; const l=lvOf(a[0]); L.circleMarker([a[1],a[2]],{radius:7,color:'#0b1a2b',weight:1.5,fillColor:LVC[l][1],fillOpacity:(live||now<from)?.95:.4}).bindTooltip(a[0]+': '+l+(live?'':' (last)'),{direction:'right',className:'lbl'}).addTo(atollLayer); });
 }
