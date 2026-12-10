@@ -210,6 +210,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
     <div class="lvR"><b>Red</b>Take action – dangerous weather expected</div>
   </div>
   <div class="atolls" id="atolls"></div>
+  <div id="extra" style="display:grid;gap:8px;margin-top:12px"></div>
 </section>
 
 <section class="cams" style="margin-top:22px">
@@ -260,6 +261,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div><b>Official sources</b><br>
     Maldives Met Service: <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a><br>
     Met Service official alert (CAP): <a href="https://cap.meteorology.gov.mv/rss/alerts/3504" target="_blank" rel="noopener">Orange Warning, 10 Dec 16:26</a><br>
+    Met Service rain/flood warning: <a href="https://cap.meteorology.gov.mv/rss/alerts/3506" target="_blank" rel="noopener">Vaavu–Laamu, 10 Dec 16:51</a><br>
     NDMA disaster hotline: <b>115</b> · Police: <b>119</b></div>
 </footer>
 <p id="visitfoot" style="text-align:center;margin:20px 0 0;color:var(--mute);font-size:13px"></p>
@@ -398,7 +400,13 @@ const ALERT = {
   source:'Maldives Meteorological Service – Orange Warning for the whole country, issued Thu 10 Dec 16:26',
   link:'https://cap.meteorology.gov.mv/rss/alerts/3504',
   levels:{} /* atoll name -> 'White'|'Yellow'|'Orange'|'Red'; atolls not listed use DEFAULT */,
-  DEFAULT:'Orange'
+  DEFAULT:'Orange',
+  extra:[ /* other Met Service warnings for parts of the country, newest first */
+    {sent:'2026-12-10T16:51:40+05:00', from:'2026-12-10T17:00+05:00', to:'2026-12-10T23:00+05:00', level:'Orange',
+     what:'Torrential rain and thunderstorms with gusts of 50–60 mph, possible flooding',
+     area:'From Vaavu Atoll to Laamu Atoll', atolls:['Vaavu','Meemu','Faafu','Dhaalu','Thaa','Laamu'],
+     link:'https://cap.meteorology.gov.mv/rss/alerts/3506'}
+  ]
 };
 const ATOLLS=[['Haa Alif',6.95,72.95],['Haa Dhaalu',6.6,73.05],['Shaviyani',6.3,73.25],['Noonu',5.9,73.35],['Raa',5.6,72.95],['Baa',5.15,73.05],['Lhaviyani',5.3,73.5],['Kaafu',4.25,73.45],['Malé',4.175,73.51],['Alif Alif',4.1,72.85],['Alif Dhaal',3.65,72.8],['Vaavu',3.5,73.45],['Meemu',3.0,73.55],['Faafu',3.15,72.9],['Dhaalu',2.85,73.0],['Thaa',2.35,73.05],['Laamu',1.95,73.4],['Gaafu Alif',0.6,73.3],['Gaafu Dhaalu',0.3,73.1],['Fuvahmulah',-0.29,73.43],['Addu',-0.63,73.15]];
 const LVC={White:['lvW','#e9eef3'],Yellow:['lvY','#ffd23f'],Orange:['lvO','#ff8a1f'],Red:['lvR','#e5262b']};
@@ -419,6 +427,10 @@ function renderAlerts(){
   if (ALERT.link) $('alertbar').innerHTML += ` <a href="${esc(ALERT.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Official alert ›</a>`;
   $('alertsrc').textContent = (live?'In force ':now<from?'Starts ':'Last recorded alert, ')+tf(from)+'–'+tf(to)+' · '+ALERT.source+'. Your atoll is outlined.';
   $('atolls').innerHTML = ATOLLS.map(a=>{const l=lvOf(a[0]);return `<div class="${LVC[l][0]}${a[0]===mine?' mine':''}"><span>${esc(a[0])}</span><span>${esc(l)}</span></div>`;}).join('');
+  const ex=(ALERT.extra||[]).filter(x=>now<=Date.parse(x.to));
+  $('extra').innerHTML = ex.map(x=>{const on=now>=Date.parse(x.from);return `<div class="${LVC[x.level][0]}" style="border-radius:10px;padding:10px 12px;font-size:14px"><b>${esc(x.level)} Warning – ${esc(x.area)}</b>${mine&&x.atolls.includes(mine)?' <b>(includes your atoll)</b>':''}<br>${esc(x.what)} · ${on?'in force':'from'} ${esc(tf(Date.parse(x.from)))}–${esc(tf(Date.parse(x.to)))} · <a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Official alert ›</a></div>`;}).join('');
+  const myEx = ex.find(x=>mine&&x.atolls.includes(mine));
+  if (myEx) $('alertbar').innerHTML += `<span style="flex-basis:100%;font-size:14px"><b>Also for ${esc(mine)}:</b> ${esc(myEx.what)} until ${esc(tf(Date.parse(myEx.to)))}</span>`;
   atollLayer.clearLayers();
   ATOLLS.forEach(a=>{ if(a[0]==='Malé')return; const l=lvOf(a[0]); L.circleMarker([a[1],a[2]],{radius:7,color:'#0b1a2b',weight:1.5,fillColor:LVC[l][1],fillOpacity:(live||now<from)?.95:.4}).bindTooltip(a[0]+': '+l+(live?'':' (last)'),{direction:'right',className:'lbl'}).addTo(atollLayer); });
 }
