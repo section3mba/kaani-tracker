@@ -92,6 +92,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .pulse{animation:pl 1.6s ease-out infinite}
 .trk{animation:flow 1.2s linear infinite}.flow{animation:flow 1.6s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-28}}
+.tslide{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 14px}
+.tsrow{display:flex;gap:10px;align-items:center}
+.tsrow input[type=range]{flex:1;min-height:44px;padding:0;border:0;background:none;accent-color:#ff6b3d}
+.tsrow button{white-space:nowrap}
+.tsinfo{font-size:14px;margin-top:6px;line-height:1.45}.tsinfo b{font-size:16px}
+.ghost{opacity:.85}
 .cyc{background:none;border:0}.cyc svg{animation:spin 2.4s linear infinite;transform-origin:50% 50%;display:block}
 @keyframes spin{to{transform:rotate(-360deg)}}
 .lbl{animation:fadein .6s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}}@keyframes pl{0%{stroke-opacity:.9;stroke-width:2}100%{stroke-opacity:0;stroke-width:18}}
@@ -153,7 +159,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div id="locmsg"></div>
   </div>
   <div id="map" role="region" aria-label="Map of storm track and your location"></div>
-  <div class="sub" style="margin-top:-6px">Storm marker, forecast track, speed labels, green and yellow lines: IMD National Bulletin No. 23 forecast track, estimated for the current time. Alerts, winds, landfall and the reported position in the panel above: Maldives Met Service. Cone of uncertainty: see the official charts from <a href="https://mausam.imd.gov.in/responsive/cycloneinformation.php" target="_blank" rel="noopener">IMD</a> (Track of Cyclonic Disturbance) and the <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Met Service bulletin</a>.</div>
+  <div class="tslide" id="tslide">
+    <div class="tsrow">
+      <button id="tsPlay" type="button" aria-label="Play forecast">▶ Play</button>
+      <input id="tsRange" type="range" min="0" max="100" step="1" value="0" aria-label="Forecast time, Maldives time">
+      <button id="tsNow" type="button">Now</button>
+    </div>
+    <div id="tsInfo" class="tsinfo"></div>
+  </div>
+  <div class="sub" style="margin-top:-6px">Storm marker, forecast track, speed labels, green and yellow lines: IMD National Bulletin No. 25 forecast track, estimated for the current time. Alerts, winds, landfall and the reported position in the panel above: Maldives Met Service. Cone of uncertainty: see the official charts from <a href="https://mausam.imd.gov.in/responsive/cycloneinformation.php" target="_blank" rel="noopener">IMD</a> (Track of Cyclonic Disturbance) and the <a href="https://v2.meteorology.gov.mv/content/bulletins/cyclone-kaani-bulletin-no-2" target="_blank" rel="noopener">Met Service bulletin</a>.</div>
 </section>
 
 <style>
@@ -357,18 +371,18 @@ const IMPACT = {from:'2026-12-11T00:00+05:00', src:'Met Service Cyclone Kaani Bu
 const tierOf = a => IMPACT.tiers.find(t=>t.atolls&&t.atolls.includes(a)) || IMPACT.tiers[2];
 /* Forecast track for the map lines only (not a Maldives source): IMD National Bulletin.
    Times in Maldives time (+05:00). */
-const ISSUED = '2026-12-10T14:30+05:30';
-const SOURCE = 'IMD National Bulletin No. 23 (issued 14:30 IST, 10 Dec 2026)';
+const ISSUED = '2026-12-10T20:45+05:30';
+const SOURCE = 'IMD National Bulletin No. 25 (issued 20:45 IST, 10 Dec 2026)';
 const TRACK = [
-  {t:'2026-12-10T11:00+05:00', lat:1.6, lon:75.6, w:'105–115', g:125, type:'Severe cyclonic storm', obs:true},
-  {t:'2026-12-10T17:00+05:00', lat:1.7, lon:75.0, w:'120–130', g:140, type:'Very severe cyclonic storm'},
-  {t:'2026-12-10T23:00+05:00', lat:1.9, lon:74.3, w:'120–130', g:140, type:'Very severe cyclonic storm'},
-  {t:'2026-12-11T05:00+05:00', lat:2.0, lon:73.5, w:'110–120', g:130, type:'Severe cyclonic storm'},
-  {t:'2026-12-11T11:00+05:00', lat:2.2, lon:72.7, w:'110–120', g:130, type:'Severe cyclonic storm'},
-  {t:'2026-12-11T23:00+05:00', lat:2.4, lon:71.1, w:'90–100',  g:110, type:'Severe cyclonic storm'},
-  {t:'2026-12-12T11:00+05:00', lat:2.6, lon:69.6, w:'70–80',   g:90,  type:'Cyclonic storm'},
-  {t:'2026-12-12T23:00+05:00', lat:2.8, lon:68.2, w:'55–65',   g:75,  type:'Deep depression'},
-  {t:'2026-12-13T11:00+05:00', lat:3.0, lon:66.8, w:'40–50',   g:60,  type:'Depression'}
+  {t:'2026-12-10T17:00+05:00', lat:1.7, lon:74.5, w:'110–120', g:130, type:'Severe cyclonic storm', obs:true},
+  {t:'2026-12-10T23:00+05:00', lat:1.8, lon:73.8, w:'110–120', g:130, type:'Severe cyclonic storm'},
+  {t:'2026-12-11T05:00+05:00', lat:1.9, lon:73.0, w:'105–115', g:125, type:'Severe cyclonic storm'},
+  {t:'2026-12-11T11:00+05:00', lat:2.1, lon:72.2, w:'100–110', g:120, type:'Severe cyclonic storm'},
+  {t:'2026-12-11T17:00+05:00', lat:2.2, lon:71.5, w:'80–90',   g:100, type:'Cyclonic storm'},
+  {t:'2026-12-12T05:00+05:00', lat:2.5, lon:69.9, w:'60–70',   g:80,  type:'Cyclonic storm'},
+  {t:'2026-12-12T17:00+05:00', lat:2.7, lon:68.4, w:'50–60',   g:70,  type:'Deep depression'},
+  {t:'2026-12-13T05:00+05:00', lat:2.9, lon:66.9, w:'40–50',   g:60,  type:'Depression'},
+  {t:'2026-12-13T17:00+05:00', lat:3.1, lon:65.4, w:'25–35',   g:45,  type:'Well marked low pressure area'}
 ];
 
 const $ = id => document.getElementById(id);
@@ -419,7 +433,7 @@ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const km=dist(a,b),h=(
   L.tooltip({permanent:true,direction:'center',className:'lbl',interactive:false}).setLatLng([(a.lat+b.lat)/2,(a.lon+b.lon)/2]).setContent(Math.round(km/h)+' km/h '+SHORT[comp(bear(a,b))]).addTo(map);}
 pts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1})
   .bindPopup(`<b>${esc(fmtT(p.ms))}</b>${p.obs?' (observed)':' (forecast)'}<br>${esc(p.type)}<br>Winds ${esc(p.w)} km/h, gusts ${esc(p.g)}<br><small>IMD forecast track</small>`).addTo(map));
-map.attributionControl.addAttribution('Forecast track: IMD Bulletin 23');
+map.attributionControl.addAttribution('Forecast track: IMD Bulletin 25');
 if (false) L.polyline(OFF.slice().reverse().map(p=>[p.lat,p.lon]),{color:'#ff6b3d',weight:3,dashArray:'8 6',className:'trk'}).addTo(map);
 [].forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1}).bindPopup(`<b>${esc(fmtT(p.ms))}</b><br>Met Service: ${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}`).addTo(map));
 const passed = L.polyline([],{color:'#ff6b3d',weight:4}).addTo(map);
@@ -474,7 +488,43 @@ function render(){
   rings.forEach(r=>r.setLatLng([me.lat,me.lon]).addTo(map));
   if (!fitted){ map.fitBounds(L.latLngBounds([[me.lat,me.lon],[s.lat,s.lon],[c.lat,c.lon]]).pad(.35)); fitted=true; }
   $('rows').innerHTML = rowsHTML(me);
+  try{ if(tsMs!=null) tsShow(tsMs); }catch(e){}
 }
+
+/* ---------- forecast time slider ---------- */
+const T0 = pts[0].ms, T1 = pts[pts.length-1].ms, STEP = 15*60e3;
+const tsR = $('tsRange'); tsR.max = Math.round((T1-T0)/STEP);
+const ghostIcon = L.divIcon({className:'cyc ghost',iconSize:[44,44],iconAnchor:[22,22],html:cycIcon.options.html.replace(/#ff6b3d/g,'#c58bff')});
+const ghostMk = L.marker([0,0],{icon:ghostIcon,interactive:false,zIndexOffset:900});
+const ghostLine = L.polyline([],{color:'#c58bff',weight:2,dashArray:'4 6'});
+const ghostTip = L.tooltip({permanent:true,direction:'top',offset:[0,-20],className:'lbl',interactive:false});
+let tsMs = null, tsTimer = null;
+const snapNow = () => Math.min(T1, Math.max(T0, Date.now()));
+function tsShow(ms){
+  tsMs = ms; tsR.value = Math.round((ms-T0)/STEP);
+  const live = Math.abs(ms-Date.now()) < STEP;
+  const s = stormAt(ms);
+  const when = fmtT(ms);
+  let txt = `<b>${live?'Now':esc(when)}</b> · ${live?'':(ms<Date.now()?'past · ':'forecast · ')}${esc(s.type)}, winds ${esc(s.w)} km/h, gusts ${esc(s.g)}`;
+  if (me){ const d = dist(me,s); txt += `<br>Storm centre <b>${Math.round(d)} km</b> to your ${DIRS[comp(bear(me,s))]} (${esc(me.name||'your location')})`; }
+  txt += `<br><small style="color:var(--muted)">Drag to see where the storm is forecast to be at any time. Purple marker = selected time. Track: ${esc(SOURCE)}.</small>`;
+  $('tsInfo').innerHTML = txt;
+  if (live){ map.removeLayer(ghostMk); map.removeLayer(ghostLine); map.removeLayer(ghostTip); return; }
+  ghostMk.setLatLng([s.lat,s.lon]).addTo(map);
+  ghostTip.setLatLng([s.lat,s.lon]).setContent(when.replace(/^\w+ /,'')).addTo(map);
+  if (me){ ghostLine.setLatLngs([[me.lat,me.lon],[s.lat,s.lon]]).addTo(map); } else map.removeLayer(ghostLine);
+}
+function tsStop(){ if(tsTimer){clearInterval(tsTimer);tsTimer=null;} $('tsPlay').textContent='▶ Play'; }
+tsR.addEventListener('input',()=>{ tsStop(); tsShow(T0 + (+tsR.value)*STEP); });
+$('tsNow').addEventListener('click',()=>{ tsStop(); tsShow(snapNow()); });
+$('tsPlay').addEventListener('click',()=>{
+  if (tsTimer){ tsStop(); return; }
+  let ms = (tsMs==null || tsMs>=T1) ? snapNow() : tsMs;
+  $('tsPlay').textContent='❚❚ Pause';
+  tsTimer = setInterval(()=>{ ms += STEP*2; if (ms>T1){ tsShow(T1); tsStop(); return; } tsShow(ms); }, 120);
+});
+setTimeout(()=>tsShow(snapNow()), 0);
+setInterval(()=>{ if(!tsTimer && (tsMs==null || Math.abs(tsMs-Date.now())<2*STEP)) tsShow(snapNow()); }, 60e3);
 function rowsHTML(me){
   return OFF.map((p,i)=>`<tr class="${i===0?'now':'past'}"><td>${esc(fmtT(p.ms))}</td><td><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.alert)}</a></td><td>${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}</td><td>${esc(p.winds)}, gusts ${esc(p.gust)}</td><td>Landfall ${esc(p.landfall.toLowerCase())}, ${esc(p.within)}</td></tr>`).join('');
 }
