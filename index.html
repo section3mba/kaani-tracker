@@ -140,6 +140,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div id="locmsg"></div>
   </div>
   <div id="map" role="region" aria-label="Map of storm track and your location"></div>
+  <div class="sub" style="margin-top:-6px">Storm marker, green line and distance: Maldives Met Service alert. Orange forecast track, speed labels and yellow closest-approach line: IMD National Bulletin No. 23 (not a Maldives source).</div>
 </section>
 
 <style>
@@ -279,6 +280,21 @@ const UPDATES = [
    link:'https://cap.meteorology.gov.mv/rss/alerts/3504'}
 ];
 /* ======================================================================================= */
+/* Forecast track for the map lines only (not a Maldives source): IMD National Bulletin.
+   Times in Maldives time (+05:00). */
+const ISSUED = '2026-12-10T14:30+05:30';
+const SOURCE = 'IMD National Bulletin No. 23 (issued 14:30 IST, 10 Dec 2026)';
+const TRACK = [
+  {t:'2026-12-10T11:00+05:00', lat:1.6, lon:75.6, w:'105–115', g:125, type:'Severe cyclonic storm', obs:true},
+  {t:'2026-12-10T17:00+05:00', lat:1.7, lon:75.0, w:'120–130', g:140, type:'Very severe cyclonic storm'},
+  {t:'2026-12-10T23:00+05:00', lat:1.9, lon:74.3, w:'120–130', g:140, type:'Very severe cyclonic storm'},
+  {t:'2026-12-11T05:00+05:00', lat:2.0, lon:73.5, w:'110–120', g:130, type:'Severe cyclonic storm'},
+  {t:'2026-12-11T11:00+05:00', lat:2.2, lon:72.7, w:'110–120', g:130, type:'Severe cyclonic storm'},
+  {t:'2026-12-11T23:00+05:00', lat:2.4, lon:71.1, w:'90–100',  g:110, type:'Severe cyclonic storm'},
+  {t:'2026-12-12T11:00+05:00', lat:2.6, lon:69.6, w:'70–80',   g:90,  type:'Cyclonic storm'},
+  {t:'2026-12-12T23:00+05:00', lat:2.8, lon:68.2, w:'55–65',   g:75,  type:'Deep depression'},
+  {t:'2026-12-13T11:00+05:00', lat:3.0, lon:66.8, w:'40–50',   g:60,  type:'Depression'}
+];
 
 const $ = id => document.getElementById(id);
 const CB={'north':0,'north-northeast':22.5,'northeast':45,'east-northeast':67.5,'east':90,'east-southeast':112.5,'southeast':135,'south-southeast':157.5,'south':180,'south-southwest':202.5,'southwest':225,'west-southwest':247.5,'west':270,'west-northwest':292.5,'northwest':315,'north-northwest':337.5};
@@ -294,6 +310,14 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function destPt(lat,lon,brgDeg,km){const d=km/R,b=rad(brgDeg),p1=rad(lat),l1=rad(lon);const p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));const l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));return {lat:deg(p2),lon:deg(l2)};}
 const OFF = UPDATES.map(u=>({...u, ms:Date.parse(u.sent), ...destPt(u.refLat,u.refLon,CB[u.dir],u.km)}));
 const LATEST = OFF[0];
+const pts = TRACK.map(p => ({...p, ms: Date.parse(p.t)}));
+function closest(me){
+  let best={d:1e9};
+  for (let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];
+    for (let s=0;s<=120;s++){const f=s/120;const p={lat:a.lat+f*(b.lat-a.lat),lon:a.lon+f*(b.lon-a.lon)};const d=dist(me,p);
+      if(d<best.d)best={d,lat:p.lat,lon:p.lon,ms:a.ms+f*(b.ms-a.ms)};}}
+  return best;
+}
 function level(d){
   if (d<100) return ['Very close – core winds possible','#ff3b3b','#2a0a0a'];
   if (d<200) return ['Close – gales and heavy rain likely','#ff6b3d','#2a1206'];
@@ -308,6 +332,12 @@ map.createPane('land');map.getPane('land').style.zIndex=250;
 let landOn=false;const showLand=()=>{if(landOn)return;landOn=true;L.geoJSON({type:'Feature',geometry:LAND},{pane:'land',interactive:false,style:{color:'#c9d6c2',weight:1,fillColor:'#3d5a45',fillOpacity:1}}).addTo(map);map.attributionControl.addAttribution('Land: Natural Earth');};
 const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'});
 if(window.__noGPS){showLand();}else{tiles.on('tileerror',showLand).addTo(map);}
+L.polyline(pts.map(p=>[p.lat,p.lon]),{color:'#ff6b3d',weight:3,dashArray:'8 6',className:'trk'}).addTo(map);
+for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const km=dist(a,b),h=(b.ms-a.ms)/36e5;
+  L.tooltip({permanent:true,direction:'center',className:'lbl',interactive:false}).setLatLng([(a.lat+b.lat)/2,(a.lon+b.lon)/2]).setContent(Math.round(km/h)+' km/h '+SHORT[comp(bear(a,b))]).addTo(map);}
+pts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1})
+  .bindPopup(`<b>${esc(fmtT(p.ms))}</b>${p.obs?' (observed)':' (forecast)'}<br>${esc(p.type)}<br>Winds ${esc(p.w)} km/h, gusts ${esc(p.g)}<br><small>IMD forecast track</small>`).addTo(map));
+map.attributionControl.addAttribution('Forecast track: IMD Bulletin 23');
 if (OFF.length>1) L.polyline(OFF.slice().reverse().map(p=>[p.lat,p.lon]),{color:'#ff6b3d',weight:3,dashArray:'8 6',className:'trk'}).addTo(map);
 OFF.slice(1).forEach(p=>L.circleMarker([p.lat,p.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#ff6b3d',fillOpacity:1}).bindPopup(`<b>${esc(fmtT(p.ms))}</b><br>Met Service: ${esc(p.km)} km ${esc(p.dir)} of ${esc(p.ref)}`).addTo(map));
 const passed = L.polyline([],{color:'#ff6b3d',weight:4}).addTo(map);
@@ -350,8 +380,12 @@ function render(){
   youMk.setLatLng([me.lat,me.lon]).addTo(map).bindPopup('<b>'+esc(me.name||'You')+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4));
   link.setLatLngs([[me.lat,me.lon],[s.lat,s.lon]]).addTo(map);
   linkTip.setLatLng([(me.lat+s.lat)/2,(me.lon+s.lon)/2]).setContent(Math.round(d)+' km · Met Service '+fmtT(s.ms).split(' ').slice(-1)[0]).addTo(map);
+  const c = closest(me);
+  closeMk.setLatLng([c.lat,c.lon]).addTo(map).bindPopup('<b>Closest approach (IMD forecast track)</b><br>'+Math.round(c.d)+' km · '+esc(fmtT(c.ms)));
+  closeLine.setLatLngs([[me.lat,me.lon],[c.lat,c.lon]]).addTo(map);
+  closeTip.setLatLng([me.lat+(c.lat-me.lat)*0.7,me.lon+(c.lon-me.lon)*0.7]).setContent('Closest: '+Math.round(c.d)+' km · '+fmtT(c.ms)).addTo(map);
   rings.forEach(r=>r.setLatLng([me.lat,me.lon]).addTo(map));
-  if (!fitted){ map.fitBounds(L.latLngBounds([[me.lat,me.lon],[s.lat,s.lon]]).pad(.35)); fitted=true; }
+  if (!fitted){ map.fitBounds(L.latLngBounds([[me.lat,me.lon],[s.lat,s.lon],[c.lat,c.lon]]).pad(.35)); fitted=true; }
   $('rows').innerHTML = rowsHTML(me);
 }
 function rowsHTML(me){
