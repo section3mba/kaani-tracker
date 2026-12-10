@@ -245,6 +245,7 @@ tr.closest td{font-weight:700;color:var(--warn)}
   <div><b>This is an estimate, not an official warning.</b> The storm position "now" is worked out from the official forecast track by time, so the real storm may be ahead of, behind or to the side of it. Always follow the Maldives Meteorological Service and NDMA.</div>
   <div><b>Official sources</b><br>
     Maldives Met Service: <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a><br>
+    Met Service official alert (CAP): <a href="https://cap.meteorology.gov.mv/rss/alerts/3504" target="_blank" rel="noopener">Orange Warning, 10 Dec 16:26</a><br>
     IMD cyclone bulletins: <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">mausam.imd.gov.in</a><br>
     NDMA disaster hotline: <b>115</b> · Police: <b>119</b></div>
 </footer>
@@ -382,10 +383,11 @@ function rowsHTML(me, now, c){
 
 /* ---------- MMS alerts (edit with each new alert) ---------- */
 const ALERT = {
-  from:'2026-12-10T12:00+05:00', to:'2026-12-10T18:00+05:00',
-  source:'Maldives Meteorological Service – yellow alert for the whole country',
+  from:'2026-12-10T17:00+05:00', to:'2026-12-11T02:00+05:00',
+  source:'Maldives Meteorological Service – Orange Warning for the whole country, issued Thu 10 Dec 16:26',
+  link:'https://cap.meteorology.gov.mv/rss/alerts/3504',
   levels:{} /* atoll name -> 'White'|'Yellow'|'Orange'|'Red'; atolls not listed use DEFAULT */,
-  DEFAULT:'Yellow'
+  DEFAULT:'Orange'
 };
 const ATOLLS=[['Haa Alif',6.95,72.95],['Haa Dhaalu',6.6,73.05],['Shaviyani',6.3,73.25],['Noonu',5.9,73.35],['Raa',5.6,72.95],['Baa',5.15,73.05],['Lhaviyani',5.3,73.5],['Kaafu',4.25,73.45],['Malé',4.175,73.51],['Alif Alif',4.1,72.85],['Alif Dhaal',3.65,72.8],['Vaavu',3.5,73.45],['Meemu',3.0,73.55],['Faafu',3.15,72.9],['Dhaalu',2.85,73.0],['Thaa',2.35,73.05],['Laamu',1.95,73.4],['Gaafu Alif',0.6,73.3],['Gaafu Dhaalu',0.3,73.1],['Fuvahmulah',-0.29,73.43],['Addu',-0.63,73.15]];
 const LVC={White:['lvW','#e9eef3'],Yellow:['lvY','#ffd23f'],Orange:['lvO','#ff8a1f'],Red:['lvR','#e5262b']};
@@ -396,15 +398,18 @@ function renderAlerts(){
   const now=Date.now(), from=Date.parse(ALERT.from), to=Date.parse(ALERT.to), live=now>=from&&now<=to;
   const tf=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Indian/Maldives',weekday:'short',hour:'2-digit',minute:'2-digit'}).format(ms);
   const mine = me ? myAtoll(me) : null;
-  const lv = lvOf(mine||'Kaafu'), c = live ? LVC[lv][0] : 'lvN';
+  const lv = lvOf(mine||'Kaafu'), c = (live||now<from) ? LVC[lv][0] : 'lvN';
   $('alertbar').className='abar '+c;
   $('alertbar').innerHTML = live
     ? `<span class="lv">${esc(lv.toUpperCase())} ALERT</span><span>for ${esc(mine||'your area')} · valid ${esc(tf(from))}–${esc(tf(to))}</span><small>${esc(ALERT.source)}</small>`
-    : `<span class="lv">Last alert: ${esc(lv)}</span><span>${now<from?'starts '+esc(tf(from)):'ended '+esc(tf(to))} – check <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a> for the current alert</span>`;
-  $('alertsrc').textContent = (live?'In force ':'Last recorded alert, ')+tf(from)+'–'+tf(to)+' · '+ALERT.source+'. Your atoll is outlined.';
+    : now<from
+      ? `<span class="lv">${esc(lv.toUpperCase())} ALERT FROM ${esc(tf(from).split(' ')[1])}</span><span>for ${esc(mine||'your area')} · valid ${esc(tf(from))}–${esc(tf(to))}</span><small>${esc(ALERT.source)}</small>`
+      : `<span class="lv">Last alert: ${esc(lv)}</span><span>ended ${esc(tf(to))} – check <a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a> for the current alert</span>`;
+  if (ALERT.link) $('alertbar').innerHTML += ` <a href="${esc(ALERT.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Official alert ›</a>`;
+  $('alertsrc').textContent = (live?'In force ':now<from?'Starts ':'Last recorded alert, ')+tf(from)+'–'+tf(to)+' · '+ALERT.source+'. Your atoll is outlined.';
   $('atolls').innerHTML = ATOLLS.map(a=>{const l=lvOf(a[0]);return `<div class="${LVC[l][0]}${a[0]===mine?' mine':''}"><span>${esc(a[0])}</span><span>${esc(l)}</span></div>`;}).join('');
   atollLayer.clearLayers();
-  ATOLLS.forEach(a=>{ if(a[0]==='Malé')return; const l=lvOf(a[0]); L.circleMarker([a[1],a[2]],{radius:7,color:'#0b1a2b',weight:1.5,fillColor:LVC[l][1],fillOpacity:live?.95:.4}).bindTooltip(a[0]+': '+l+(live?'':' (last)'),{direction:'right',className:'lbl'}).addTo(atollLayer); });
+  ATOLLS.forEach(a=>{ if(a[0]==='Malé')return; const l=lvOf(a[0]); L.circleMarker([a[1],a[2]],{radius:7,color:'#0b1a2b',weight:1.5,fillColor:LVC[l][1],fillOpacity:(live||now<from)?.95:.4}).bindTooltip(a[0]+': '+l+(live?'':' (last)'),{direction:'right',className:'lbl'}).addTo(atollLayer); });
 }
 
 /* ---------- live wind & tide (Open-Meteo) ---------- */
