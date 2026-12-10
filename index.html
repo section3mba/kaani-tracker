@@ -44,6 +44,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-width:700px){.panel{grid-template-columns:minmax(0,1fr)}.panel .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .big{font-size:clamp(64px,9vw,112px);line-height:.95;font-weight:800;letter-spacing:-.02em}
+.you{font-size:15px;color:var(--you);font-weight:600;margin-top:4px}
 .big span{font-size:.3em;font-weight:600;color:var(--mute);margin-left:6px}
 .dir{font-size:20px;font-weight:600;margin:8px 0 2px}
 .sub{color:var(--mute);font-size:14px}
@@ -79,6 +80,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div>
     <div class="sub">Estimated distance from you to the storm centre right now</div>
     <div class="big num" id="dist">–<span>km</span></div>
+    <div class="you" id="youname"></div>
     <div class="dir" id="dir">Waiting for your location…</div>
     <div class="sub" id="where"></div>
     <div id="badge"></div>
@@ -255,7 +257,7 @@ function render(){
   const c = closest(me);
   $('cdist').textContent = Math.round(c.d) + ' km';
   $('ctime').textContent = (c.ms<now?'Passed · ':'') + fmtT(c.ms) + ', to your ' + DIRS[comp(bear(me,c))];
-  youMk.setLatLng([me.lat,me.lon]).addTo(map).bindPopup('<b>You</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4));
+  youMk.setLatLng([me.lat,me.lon]).addTo(map).bindPopup('<b>'+esc(me.name||'You')+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4));
   link.setLatLngs([[me.lat,me.lon],[s.lat,s.lon]]).addTo(map);
   closeMk.setLatLng([c.lat,c.lon]).addTo(map).bindPopup('<b>Closest approach</b><br>'+Math.round(c.d)+' km · '+esc(fmtT(c.ms)));
   linkTip.setLatLng([(me.lat+s.lat)/2,(me.lon+s.lon)/2]).setContent('Now: '+Math.round(d)+' km').addTo(map);
@@ -280,9 +282,25 @@ function rowsHTML(me, now, c){
   }).join('');
 }
 
+/* ---------- place names ---------- */
+const PLACES=[['OZEN Reserve Bolifushi',4.0987,73.3978],['Niva Velassaru',4.1212,73.4370],['Adaaran Prestige Vadoo',4.1240,73.4573],['Waldorf Astoria Ithaafushi',4.0135,73.3931],['SO/ Maldives',4.1232,73.4811],['Embudu Village',4.0836,73.5119],['JW Marriott Kaafu Atoll',4.0893,73.5241],['Taj Exotica',4.1010,73.5261],['COMO Cocoa Island',3.9179,73.4698],['Adaaran Club Rannalhi',3.9036,73.3580],['Maafushi',3.9446,73.4909],['Malé',4.1755,73.5093],['Hulhumalé',4.2120,73.5400],['Velana Airport',4.1918,73.5291],['Villimalé',4.1717,73.4846],['Guraidhoo',3.9006,73.4706],['Gulhi',3.9877,73.5033],['Centara Ras Fushi',4.2004,73.4128]];
+let nameCache={lat:null,lon:null,name:''};
+async function placeName(lat,lon){
+  if(nameCache.lat!==null && dist({lat,lon},{lat:nameCache.lat,lon:nameCache.lon})<1) return nameCache.name;
+  let best=null,bd=1e9;for(const p of PLACES){const d=dist({lat,lon},{lat:p[1],lon:p[2]});if(d<bd){bd=d;best=p[0];}}
+  let name = bd<2.5 ? best : '';
+  if(!name){try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat='+lat+'&lon='+lon);const j=await r.json();const a=j.address||{};
+      name=j.name||a.island||a.village||a.town||a.suburb||a.city||a.atoll||a.state||'';}catch(e){}}
+  if(!name && bd<15) name='near '+best;
+  if(!name) name=lat.toFixed(4)+', '+lon.toFixed(4);
+  nameCache={lat,lon,name};return name;
+}
+const youTip=L.tooltip({permanent:true,direction:'top',offset:[0,-10],className:'lbl you',interactive:false});
+function showName(n){ if(!me) return; me.name=n; $('youname').textContent='Your location: '+n; youTip.setLatLng([me.lat,me.lon]).setContent(n).addTo(map); youMk.setPopupContent('<b>'+esc(n)+'</b><br>'+me.lat.toFixed(4)+', '+me.lon.toFixed(4)); }
+
 /* ---------- location ---------- */
 let watchId = null;
-function setMe(lat,lon,label){ me={lat,lon}; fitted=false; $('locmsg').textContent = label; try{localStorage.setItem('kaani-loc',JSON.stringify({lat,lon,label}))}catch(e){} render(); }
+function setMe(lat,lon,label,name){ const moved=!me||dist(me,{lat,lon})>1; me={lat,lon}; if(moved) fitted=false; $('locmsg').textContent = label; render(); if(name) showName(name); else placeName(lat,lon).then(n=>{ if(me&&me.lat===lat&&me.lon===lon) showName(n); }); }
 function useGPS(){
   if (!('geolocation' in navigator)){ fallback('This browser has no location access.'); return; }
   if (window.__noGPS){ fallback('Phone location is not available in this shared view.'); return; }
@@ -295,7 +313,7 @@ function useGPS(){
 }
 function fallback(why){
   $('locmsg').textContent = why + ' Showing OZEN Reserve Bolifushi instead – pick another place above.';
-  $('preset').value='4.0987,73.3978'; me={lat:4.0987,lon:73.3978}; fitted=false; render();
+  $('preset').value='4.0987,73.3978'; me=null; setMe(4.0987,73.3978,$('locmsg').textContent,'OZEN Reserve Bolifushi');
 }
 function applyPreset(){
   const v = $('preset').value;
@@ -304,7 +322,7 @@ function applyPreset(){
   if (v==='custom') return;
   if (watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
   const [a,b] = v.split(',').map(Number);
-  setMe(a,b,'Using: ' + $('preset').selectedOptions[0].textContent);
+  setMe(a,b,'Using: ' + $('preset').selectedOptions[0].textContent, $('preset').selectedOptions[0].textContent);
 }
 $('preset').addEventListener('change', applyPreset);
 $('locate').addEventListener('click', applyPreset);
