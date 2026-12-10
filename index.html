@@ -606,7 +606,7 @@ async function loadAviation(){
     const wind=d.kt!=null?`${d.dir} ${d.kt} kt (${kmh(d.kt)} km/h)${d.g?`, gusts ${d.g} kt (${kmh(d.g)} km/h)`:''}`:'–';
     const fut=tf&&(tf.g||tf.ts)?` · next 24 h: ${tf.g?'gusts to '+tf.g+' kt ('+kmh(tf.g)+' km/h)':''}${tf.g&&tf.ts?', ':''}${tf.ts?'thunderstorms':''}`:'';
     const tm=(M[k].issued_at||'').slice(11,16);
-    return `<div class="ar"><span><b>${esc(APT[k])}</b><br><span style="color:var(--mute)">${esc(tm?tm+' UTC':'')}</span></span><span class="fc ${d.cat}" title="Flight conditions">${d.cat}</span><span>${esc(wind)} · vis ${d.vis!=null?esc(d.vis>=10?'10+':d.vis.toFixed(1))+' km':'–'}${d.wx?' · '+esc(d.wx):''}<span style="color:var(--mute)">${esc(fut)}</span></span></div>`;});
+    return `<div class="ar"><span><b>${esc(APT[k])}</b><br><span style="color:var(--mute)">${esc(tm?'report '+tm:'')}</span></span><span class="fc ${d.cat}" title="Flight conditions">${d.cat}</span><span>${esc(wind)} · vis ${d.vis!=null?esc(d.vis>=10?'10+':d.vis.toFixed(1))+' km':'–'}${d.wx?' · '+esc(d.wx):''}<span style="color:var(--mute)">${esc(fut)}</span></span></div>`;});
   const sg=(j.sigmet||[]).map(x=>x.text||'').filter(x=>x&&!/\bCNL\b/.test(x));
   $('aptlist').innerHTML=rows.join('')+(sg.length?`<div class="ar" style="grid-template-columns:1fr"><span><b style="color:var(--warn)">SIGMET in force</b> – dangerous weather warning for aircraft over the Maldives</span></div>`:'');
 }
